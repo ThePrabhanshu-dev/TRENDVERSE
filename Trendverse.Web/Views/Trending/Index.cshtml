@@ -1,0 +1,66 @@
+@model Trendverse.Web.Models.ViewModels.SearchViewModel
+
+<section class="tv-page-head">
+    <div class="container">
+        <div class="tv-breadcrumb"><a href="/">Home</a> / Trending</div>
+        <h1 class="tv-display tv-section-title mb-2">Trending Now</h1>
+        <p class="tv-section-sub mb-0">
+            @if (Model.IsLive)
+            {
+                <span class="tv-badge tv-badge--live"><span class="tv-dot"></span> Live data</span>
+                <span class="ms-2">@Model.TotalCount topic@(Model.TotalCount == 1 ? "" : "s") aggregated, refreshed every few minutes.</span>
+            }
+            else
+            {
+                <span class="tv-badge tv-badge--sample"><i class="bi bi-database"></i> Sample data</span>
+                <span class="ms-2">Live sources are unavailable right now, showing the bundled offline dataset.</span>
+            }
+        </p>
+        <p class="tv-faint mt-2 mb-0" style="font-size:.82rem;">
+            Snapshot generated @Model.GeneratedAt.UtcDateTime.ToString("dd MMM yyyy, HH:mm") UTC
+        </p>
+    </div>
+</section>
+
+<section class="pb-5">
+    <div class="container">
+        <form class="tv-search mb-4" method="get" action="/Search" role="search" data-search-form>
+            <i class="bi bi-search tv-search__icon" aria-hidden="true"></i>
+            <label class="visually-hidden" for="trendingSearch">Search trending topics</label>
+            <input id="trendingSearch" type="search" name="query" value="@Model.Query" placeholder="Search trending topics…" autocomplete="off" />
+            <button class="tv-search__clear" type="button" data-search-clear aria-label="Clear search"><i class="bi bi-x-circle-fill"></i></button>
+            <button class="tv-search__btn" type="submit"><i class="bi bi-stars"></i> Search</button>
+        </form>
+
+        <div class="tv-filters">
+            <a class="tv-filter @(string.IsNullOrEmpty(Model.Category) ? "is-active" : "")" href="/Trending">All categories</a>
+            @foreach (var category in Model.Categories)
+            {
+                <a class="tv-filter @(Model.Category == category.Slug ? "is-active" : "")"
+                   href="/Category?slug=@category.Slug">@category.Name</a>
+            }
+        </div>
+
+        @if (Model.Results.Count == 0)
+        {
+            <div class="tv-empty">
+                <div class="tv-empty__icon"><i class="bi bi-inboxes"></i></div>
+                <h3>Nothing trending right now</h3>
+                <p>The feed came back empty. Give it a few minutes and refresh — live sources update automatically.</p>
+                <a class="tv-btn tv-btn--primary" href="/Trending">Reload trending</a>
+            </div>
+        }
+        else
+        {
+            <div class="row g-4" data-live-grid>
+                @foreach (var topic in Model.Results)
+                {
+                    <div class="col-12 col-sm-6 col-lg-4 tv-reveal" data-search-item
+                         data-search-text="@(topic.Title + " " + (topic.Description ?? "") + " " + topic.Source + " " + topic.Category)">
+                        <partial name="_TopicCard" model="topic" />
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>

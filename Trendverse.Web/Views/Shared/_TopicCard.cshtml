@@ -1,0 +1,56 @@
+@model Trendverse.Web.Models.TrendingTopic
+
+<article class="tv-glass tv-glass--hover tv-card h-100" data-search-item
+         data-search-text="@(Model.Title + " " + (Model.Description ?? "") + " " + Model.Source + " " + Model.Category)">
+    <span class="tv-card__shine" aria-hidden="true"></span>
+
+    @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+    {
+        <img class="tv-card__thumb" src="@Model.ImageUrl" alt="" loading="lazy" decoding="async" />
+    }
+
+    <div class="tv-card__top">
+        <span class="tv-badge tv-badge--category">
+            <i class="bi bi-folder2-open"></i> @Model.Category
+        </span>
+
+        @if (Model.IsLive)
+        {
+            <span class="tv-badge tv-badge--live"><span class="tv-dot"></span> Live</span>
+        }
+        else
+        {
+            <span class="tv-badge tv-badge--sample"><i class="bi bi-database"></i> Sample</span>
+        }
+    </div>
+
+    <a class="tv-card__title" href="/Trending/Details/@Model.Id">@Model.Title</a>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Description))
+    {
+        <p class="tv-card__desc">@Model.Description</p>
+    }
+
+    <div class="tv-card__meta">
+        <span class="tv-card__source">
+            <i class="bi bi-broadcast"></i> @Model.Source
+        </span>
+        <span class="tv-mono" title="@Model.PublishedAt.UtcDateTime.ToString("u")">
+            @Model.PublishedAt.UtcDateTime.ToString("dd MMM, HH:mm")
+        </span>
+    </div>
+
+    @if (Model.HasPopularitySignal)
+    {
+        <div class="mt-2 d-flex flex-wrap gap-1">
+            @if (Model.Rank.HasValue)
+            {
+                <span class="tv-badge tv-badge--rank"><i class="bi bi-trophy"></i> Rank #@Model.Rank</span>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Traffic))
+            {
+                <span class="tv-badge tv-badge--trend"><i class="bi bi-fire"></i> @Model.Traffic searches+</span>
+            }
+        </div>
+    }
+</article>

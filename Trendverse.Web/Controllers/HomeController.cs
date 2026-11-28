@@ -1,0 +1,98 @@
+using Microsoft.AspNetCore.Mvc;
+using Trendverse.Web.Models;
+using Trendverse.Web.Models.ViewModels;
+using Trendverse.Web.Services;
+
+namespace Trendverse.Web.Controllers;
+
+public sealed class HomeController : Controller
+{
+    private readonly ITrendingService _trending;
+    private readonly ICategoryCountProvider _categories;
+
+    public HomeController(ITrendingService trending, ICategoryCountProvider categories)
+    {
+        _trending = trending;
+        _categories = categories;
+    }
+
+    public async Task<IActionResult> Index(CancellationToken ct)
+    {
+        var snapshot = await _trending.GetSnapshotAsync(ct);
+        var categories = _categories.GetCategories();
+
+        var viewModel = new HomeViewModel
+        {
+            TrendingNow = snapshot.Topics.Take(12).ToList(),
+            TopTen = await _trending.GetTopAsync(10, ct),
+            MostPopular = await _trending.GetPopularAsync(10, ct),
+            LatestStories = snapshot.Articles.Take(12).ToList(),
+            Categories = categories,
+            GeneratedAt = snapshot.GeneratedAt,
+            IsLive = snapshot.IsLive,
+            LiveSources = snapshot.LiveSources
+        };
+
+        if (!snapshot.IsLive && snapshot.Message is not null)
+        {
+            ViewData["StatusMessage"] = snapshot.Message;
+        }
+
+        return View(viewModel);
+    }
+
+    [HttpGet]
+    public IActionResult About()
+    {
+        ViewData["Title"] = "About TRENDVERSE";
+        return View();
+    }
+
+    [HttpGet]
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult Error(int? statusCode = null)
+    {
+        var code = statusCode ?? 500;
+
+        var model = new ErrorViewModel
+        {
+            RequestId = HttpContext.TraceIdentifier,
+            StatusCode = code,
+            Title = code switch
+            {
+                404 => "We could not find that page",
+                403 => "Access denied",
+                _ => "Something went wrong"
+            },
+            Message = code switch
+            {
+                404 => "The page you are looking for has drifted out of orbit.",
+                403 => "You do not have permission to view this page.",
+                _ => "An unexpected error occurred while loading TRENDVERSE. Please try again."
+            }
+        };
+
+        if (code == 404)
+        {
+            Response.StatusCode = 404;
+        }
+
+        ViewData["Title"] = model.Title;
+        return View("Error", model);
+    }
+
+    [HttpGet]
+    [Route("/404")]
+    public IActionResult NotFoundPage()
+    {
+        Response.StatusCode = 404;
+        ViewData["Title"] = "Page not found";
+        return View("Error", new ErrorViewModel
+        {
+            RequestId = HttpContext.TraceIdentifier,
+            StatusCode = 404,
+            Title = "We could not find that page",
+            Message = "The page you are looking for has drifted out of orbit. Head back home to explore what is trending right now."
+        });
+    }
+}

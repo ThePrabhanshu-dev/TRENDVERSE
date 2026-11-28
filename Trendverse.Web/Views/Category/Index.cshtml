@@ -1,0 +1,63 @@
+@model Trendverse.Web.Models.ViewModels.CategoryViewModel
+
+<section class="tv-page-head">
+    <div class="container">
+        <div class="tv-breadcrumb"><a href="/">Home</a> / <a href="/Category">Categories</a> / @Model.Category.Name</div>
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <span class="tv-cat__icon" style="--cat-gradient:@Model.Category.Gradient;margin-bottom:0;">
+                <i class="bi @Model.Category.Icon"></i>
+            </span>
+            <div>
+                <h1 class="tv-display tv-section-title mb-1">@Model.Category.Name</h1>
+                <p class="tv-section-sub mb-0">@Model.Category.Description</p>
+            </div>
+        </div>
+        <div class="tv-live-note mt-3">
+            <i class="bi bi-clock-history"></i>
+            <span>@Model.Topics.Count topic@(Model.Topics.Count == 1 ? "" : "s") tracked</span>
+            @if (Model.IsLive)
+            {
+                <span class="tv-badge tv-badge--live"><span class="tv-dot"></span> Live</span>
+            }
+            else
+            {
+                <span class="tv-badge tv-badge--sample"><i class="bi bi-database"></i> Sample</span>
+            }
+            <span class="tv-faint">Updated @Model.GeneratedAt.UtcDateTime.ToString("dd MMM yyyy, HH:mm") UTC</span>
+        </div>
+    </div>
+</section>
+
+<section class="pb-5">
+    <div class="container">
+        <div class="tv-filters">
+            <a class="tv-filter" href="/Category">All categories</a>
+            @foreach (var category in Model.Categories)
+            {
+                <a class="tv-filter @(category.Slug == Model.Category.Slug ? "is-active" : "")" href="/Category?slug=@category.Slug">@category.Name</a>
+            }
+        </div>
+
+        @if (Model.Topics.Count == 0)
+        {
+            <div class="tv-glass tv-empty">
+                <div class="tv-empty__icon"><i class="bi bi-inboxes"></i></div>
+                <h3>No topics in this category yet</h3>
+                <p>Nothing has surfaced here in the current snapshot. Live sources update every few minutes — check back soon.</p>
+                <a class="tv-btn tv-btn--primary" href="/Trending">Browse all trending</a>
+            </div>
+        }
+        else
+        {
+            <div class="row g-4" data-live-grid>
+                @foreach (var topic in Model.Topics)
+                {
+                    <div class="col-12 col-sm-6 col-lg-4 tv-reveal" data-search-item
+                         data-search-text="@(topic.Title + " " + (topic.Description ?? "") + " " + topic.Source + " " + topic.Category)">
+                        <partial name="_TopicCard" model="topic" />
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>

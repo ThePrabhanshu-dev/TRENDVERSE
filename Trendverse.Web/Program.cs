@@ -1,0 +1,209 @@
+using System.Net.Http.Headers;
+using Trendverse.Web.Services;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// ---------------------------------------------------------------------------
+// Services
+// ---------------------------------------------------------------------------
+builder.Services.AddControllersWithViews();
+
+builder.Services.AddMemoryCache(options =>
+{
+    options.SizeLimit = 64 * 1024 * 1024;
+});
+
+builder.Services.AddResponseCaching();
+
+// Outbound HTTP clients for the live data sources.
+builder.Services.AddHttpClient("rss", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(20);
+    client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/rss+xml"));
+    client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/xml"));
+    client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("text/xml"));
+});
+
+builder.Services.AddHttpClient("trends", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(20);
+    client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/rss+xml"));
+});
+
+builder.Services.AddHttpClient("gdelt", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(15);
+    client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+});
+
+// All data services depend only on singletons (IHttpClientFactory, IMemoryCache,
+// IWebHostEnvironment, ILogger) so they can safely be singletons as well. This also
+// lets the hosted refresh worker consume ITrendingService without a scope.
+builder.Services.AddSingleton<IRssFeedService, RssFeedService>();
+builder.Services.AddSingleton<IGoogleTrendsService, GoogleTrendsService>();
+builder.Services.AddSingleton<IGdeltService, GdeltService>();
+builder.Services.AddSingleton<ISampleDataProvider, SampleDataProvider>();
+builder.Services.AddSingleton<ICategoryCountProvider, CategoryCountProvider>();
+builder.Services.AddSingleton<ITrendingService, TrendingService>();
+builder.Services.AddSingleton<INewsService, NewsService>();
+builder.Services.AddHostedService<TrendingRefreshService>();
+
+builder.Services.AddHsts(options => options.MaxAge = TimeSpan.FromDays(365));
+
+var app = builder.Build();
+
+// ---------------------------------------------------------------------------
+// Pipeline
+// ---------------------------------------------------------------------------
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Home/Error");
+    app.UseHsts();
+}
+else
+{
+    app.UseDeveloperExceptionPage();
+}
+
+app.UseResponseCaching();
+app.UseHttpsRedirection();
+
+// Security headers.
+app.Use(async (context, next) =>
+{
+    var headers = context.Response.Headers;
+    headers["X-Content-Type-Options"] = "nosniff";
+    headers["X-Frame-Options"] = "SAMEORIGIN";
+    headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()";
+    headers["Content-Security-Policy"] =
+        "default-src 'self'; " +
+        "script-src 'self' 'unsafe-inline'; " +
+        "style-src 'self' 'unsafe-inline'; " +
+        "font-src 'self' data:; " +
+        "img-src 'self' data: https:; " +
+        "connect-src 'self'; " +
+        "frame-ancestors 'self'; " +
+        "base-uri 'self'; " +
+        "form-action 'self'";
+
+    await next();
+});
+
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        var file = ctx.File.Name;
+        if (file.EndsWith(".css", StringComparison.OrdinalIgnoreCase) ||
+            file.EndsWith(".js", StringComparison.OrdinalIgnoreCase) ||
+            file.EndsWith(".woff2", StringComparison.OrdinalIgnoreCase))
+        {
+            ctx.Context.Response.Headers.CacheControl = "public,max-age=604800";
+        }
+    }
+});
+
+// Render the branded 404 page for any unmatched page request (API paths are excluded so
+// that JSON consumers keep receiving a plain 404). Registered before routing so the
+// re-executed request is matched against the /404 route.
+app.Use(async (context, next) =>
+{
+    await next();
+
+    var response = context.Response;
+    if (response.StatusCode == StatusCodes.Status404NotFound &&
+        !response.HasStarted &&
+        !context.Request.Path.StartsWithSegments("/api"))
+    {
+        context.Items["tv.originalPath"] = context.Request.Path.Value + context.Request.QueryString.Value;
+        response.Clear();
+        context.Request.Path = "/404";
+        context.Request.QueryString = QueryString.Empty;
+        await next();
+    }
+});
+
+app.UseRouting();
+app.UseAuthorization();
+
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Home}/{action=Index}/{id?}");
+
+// ---------------------------------------------------------------------------
+// Public Web API
+// ---------------------------------------------------------------------------
+app.MapGet("/api/trending", async (ITrendingService service, CancellationToken ct) =>
+{
+    var snapshot = await service.GetSnapshotAsync(ct);
+    return Results.Ok(new
+    {
+        generatedAt = snapshot.GeneratedAt,
+        isLive = snapshot.IsLive,
+        count = snapshot.Topics.Count,
+        liveSources = snapshot.LiveSources,
+        failedSources = snapshot.FailedSources,
+        message = snapshot.Message,
+        topics = snapshot.Topics
+    });
+})
+.AllowAnonymous()
+.WithName("GetTrending");
+
+app.MapGet("/api/trending/top", async (ITrendingService service, int? count, CancellationToken ct) =>
+{
+    var topics = await service.GetTopAsync(count ?? 10, ct);
+    return Results.Ok(topics);
+})
+.AllowAnonymous()
+.WithName("GetTrendingTop");
+
+app.MapGet("/api/trending/category/{category}", async (ITrendingService service, string category, CancellationToken ct) =>
+{
+    var slug = category.Trim().ToLowerInvariant();
+    if (CategoryCatalog.Find(slug) is null)
+    {
+        return Results.NotFound(new { message = $"Unknown category '{category}'." });
+    }
+
+    var topics = await service.GetByCategoryAsync(slug, ct);
+    return Results.Ok(topics);
+})
+.AllowAnonymous()
+.WithName("GetTrendingByCategory");
+
+app.MapGet("/api/trending/search", async (ITrendingService service, string? query, string? category, string? sort, CancellationToken ct) =>
+{
+    var result = await service.SearchAsync(query, category, sort, ct);
+    return Results.Ok(new
+    {
+        query,
+        category,
+        sort = sort ?? "latest",
+        totalCount = result.TotalCount,
+        isLive = result.IsLive,
+        generatedAt = result.GeneratedAt,
+        results = result.Results
+    });
+})
+.AllowAnonymous()
+.WithName("SearchTrending");
+
+app.MapGet("/api/categories", (ICategoryCountProvider counts) => Results.Ok(counts.GetCategories()))
+    .AllowAnonymous()
+    .WithName("GetCategories");
+
+app.MapGet("/api/news/latest", async (INewsService news, int? count, CancellationToken ct) =>
+{
+    var articles = await news.GetLatestAsync(count ?? 20, ct);
+    return Results.Ok(articles);
+})
+.AllowAnonymous()
+    .WithName("GetLatestNews");
+
+app.MapGet("/api/health", () => Results.Ok(new { status = "ok", application = "TRENDVERSE", utc = DateTimeOffset.UtcNow }))
+    .AllowAnonymous()
+    .WithName("Health");
+
+app.Run();

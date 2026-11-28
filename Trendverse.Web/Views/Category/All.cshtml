@@ -1,0 +1,33 @@
+@model IReadOnlyList<Trendverse.Web.Models.CategoryInfo>
+@{
+    ViewData["Title"] = "All Categories";
+    ViewData["MetaDescription"] = "Browse all TRENDVERSE trending categories — from artificial intelligence and cricket to business, science and social media.";
+}
+
+<section class="tv-page-head">
+    <div class="container">
+        <div class="tv-breadcrumb"><a href="/">Home</a> / Categories</div>
+        <h1 class="tv-display tv-section-title mb-2">Trending Categories</h1>
+        <p class="tv-section-sub mb-0">Eighteen curated lenses on everything that is trending right now.</p>
+    </div>
+</section>
+
+<section class="pb-5">
+    <div class="container">
+        <div class="row g-4">
+            @foreach (var category in Model)
+            {
+                <div class="col-12 col-sm-6 col-lg-4 col-xl-3 tv-reveal">
+                    <a class="tv-cat h-100" href="/Category?slug=@category.Slug" style="--cat-gradient:@category.Gradient">
+                        <span class="tv-cat__icon"><i class="bi @category.Icon"></i></span>
+                        <span class="tv-cat__name">@category.Name</span>
+                        <span class="tv-cat__desc">@category.Description</span>
+                        <span class="tv-cat__count">
+                            <i class="bi bi-lightning-charge"></i> @category.TopicCount topic@(category.TopicCount == 1 ? "" : "s") tracked
+                        </span>
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</section>

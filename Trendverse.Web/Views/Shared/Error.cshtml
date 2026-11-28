@@ -1,0 +1,20 @@
+@model Trendverse.Web.Models.ViewModels.ErrorViewModel
+
+<section class="tv-404">
+    <div class="tv-404__code">@Model.StatusCode</div>
+    <h1 class="tv-display tv-section-title mt-3">@Model.Title</h1>
+    <p class="tv-muted mx-auto" style="max-width:520px;">@Model.Message</p>
+
+    <div class="d-flex flex-wrap gap-2 justify-content-center mt-4">
+        <a class="tv-btn tv-btn--primary" href="/"><i class="bi bi-house"></i> Back to home</a>
+        <a class="tv-btn" href="/Trending"><i class="bi bi-graph-up-arrow"></i> Trending now</a>
+        <a class="tv-btn" href="/Search"><i class="bi bi-search"></i> Search topics</a>
+    </div>
+
+    @if (Model.ShowRequestId)
+    {
+        <p class="tv-faint mt-4" style="font-size:.78rem;">
+            Request ID: <span class="tv-mono">@Model.RequestId</span>
+        </p>
+    }
+</section>

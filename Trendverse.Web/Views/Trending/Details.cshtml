@@ -1,0 +1,139 @@
+@model Trendverse.Web.Models.ViewModels.TopicDetailsViewModel
+@{
+    var topic = Model.Topic!;
+}
+
+<section class="pt-4">
+    <div class="container">
+        <div class="tv-breadcrumb">
+            <a href="/">Home</a> / <a href="/Trending">Trending</a> /
+            <a href="/Category?slug=@topic.CategorySlug">@topic.Category</a>
+        </div>
+
+        <article class="tv-detail-hero tv-reveal">
+            <span class="tv-detail-hero__glow" aria-hidden="true"></span>
+
+            <div class="tv-detail-meta">
+                <span class="tv-badge tv-badge--category"><i class="bi bi-folder2-open"></i> @topic.Category</span>
+                @if (topic.IsLive)
+                {
+                    <span class="tv-badge tv-badge--live"><span class="tv-dot"></span> Live from source</span>
+                }
+                else
+                {
+                    <span class="tv-badge tv-badge--sample"><i class="bi bi-database"></i> Sample entry</span>
+                }
+                @if (topic.Rank.HasValue)
+                {
+                    <span class="tv-badge tv-badge--rank"><i class="bi bi-trophy"></i> Source rank #@topic.Rank</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(topic.Traffic))
+                {
+                    <span class="tv-badge tv-badge--trend"><i class="bi bi-fire"></i> @topic.Traffic searches+</span>
+                }
+            </div>
+
+            <h1 class="tv-detail-title">@topic.Title</h1>
+
+            @if (!string.IsNullOrWhiteSpace(topic.Description))
+            {
+                <p class="tv-detail-desc">@topic.Description</p>
+            }
+
+            <div class="tv-detail-actions">
+                <a class="tv-btn tv-btn--primary" href="@topic.Url" target="_blank" rel="noopener noreferrer">
+                    <i class="bi bi-box-arrow-up-right"></i> Read original article
+                </a>
+                <button class="tv-btn" type="button" data-share
+                        data-share-title="@topic.Title"
+                        data-share-url="@Context.Request.Scheme://@Context.Request.Host/Trending/Details/@topic.Id">
+                    <i class="bi bi-share"></i> Share
+                </button>
+                <a class="tv-btn" href="/Search?query=@Uri.EscapeDataString(topic.Title.Split(' ')[0])">
+                    <i class="bi bi-search"></i> Find similar
+                </a>
+            </div>
+
+            <div class="tv-card__meta mt-4" style="border-top:1px solid var(--tv-border);">
+                <span class="tv-card__source"><i class="bi bi-broadcast"></i> @topic.Source</span>
+                <span class="tv-mono">
+                    <i class="bi bi-calendar3"></i> @topic.PublishedAt.UtcDateTime.ToString("dd MMM yyyy, HH:mm") UTC
+                </span>
+            </div>
+
+            <span hidden data-topic-id="@topic.Id"
+                  data-topic-title="@topic.Title"
+                  data-topic-url="/Trending/Details/@topic.Id"
+                  data-topic-source="@topic.Source"></span>
+        </article>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <div class="row g-5">
+            <div class="col-12 col-lg-7">
+                <h2 class="tv-section-title mb-4" style="font-size:1.6rem;">Related trending topics</h2>
+
+                @if (Model.RelatedTopics.Count == 0)
+                {
+                    <div class="tv-glass tv-empty">
+                        <div class="tv-empty__icon"><i class="bi bi-diagram-3"></i></div>
+                        <h3>No related topics yet</h3>
+                        <p>This topic is still new to the current snapshot. Browse the trending feed for more.</p>
+                        <a class="tv-btn tv-btn--primary" href="/Trending">Browse trending</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="row g-4">
+                        @foreach (var related in Model.RelatedTopics)
+                        {
+                            <div class="col-12 col-sm-6 tv-reveal">
+                                <partial name="_TopicCard" model="related" />
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="col-12 col-lg-5">
+                <h2 class="tv-section-title mb-4" style="font-size:1.6rem;">Related stories</h2>
+
+                @if (Model.RelatedStories.Count == 0)
+                {
+                    <div class="tv-glass p-4 tv-muted" style="font-size:.92rem;">
+                        <i class="bi bi-newspaper"></i> No closely related stories in this snapshot.
+                    </div>
+                }
+                else
+                {
+                    @foreach (var story in Model.RelatedStories)
+                    {
+                        <article class="tv-glass tv-glass--hover p-3 mb-3">
+                            <span class="tv-card__shine" aria-hidden="true"></span>
+                            <a class="tv-card__title" href="@story.Url" target="_blank" rel="noopener noreferrer">
+                                @story.Title <i class="bi bi-box-arrow-up-right small"></i>
+                            </a>
+                            <div class="tv-card__meta">
+                                <span class="tv-card__source"><i class="bi bi-broadcast"></i> @story.Source</span>
+                                <span class="tv-mono">@story.PublishedAt.UtcDateTime.ToString("dd MMM, HH:mm")</span>
+                            </div>
+                        </article>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="pb-5">
+    <div class="container">
+        <div class="tv-glass p-4 tv-reveal">
+            <h2 class="tv-section-title mb-3" style="font-size:1.35rem;">
+                <i class="bi bi-clock-history"></i> Recently viewed
+            </h2>
+            <div class="tv-chips" data-recent-rail></div>
+        </div>
+    </div>
+</section>

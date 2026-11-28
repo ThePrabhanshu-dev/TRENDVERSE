@@ -1,0 +1,91 @@
+@{
+    ViewData["Title"] = "About TRENDVERSE";
+    ViewData["MetaDescription"] = "TRENDVERSE is a 3D trending topics discovery experience built on ASP.NET Core MVC and Web API on .NET 10, aggregating free public live sources.";
+}
+
+<section class="tv-page-head">
+    <div class="container">
+        <div class="tv-breadcrumb"><a href="/">Home</a> / About</div>
+        <h1 class="tv-display tv-section-title mb-2">About TRENDVERSE</h1>
+        <p class="tv-section-sub mb-0">A fast, honest and beautiful way to see what the world is talking about right now.</p>
+    </div>
+</section>
+
+<section class="pb-5">
+    <div class="container">
+        <div class="row g-5">
+            <div class="col-12 col-lg-7">
+                <div class="tv-glass p-4 tv-reveal">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.5rem;">What is TRENDVERSE?</h2>
+                    <p class="tv-muted">
+                        TRENDVERSE is a 3D trending-topics discovery website built with ASP.NET Core MVC and
+                        ASP.NET Core Web API on .NET 10. It aggregates live trending signals from free, publicly
+                        accessible sources — Google Trends RSS and a curated catalogue of publisher RSS feeds — and
+                        turns them into an explorable, searchable 3D interface.
+                    </p>
+                    <p class="tv-muted">
+                        There is no database, no Entity Framework and no paid API. Everything is fetched
+                        asynchronously, cached in memory for a few minutes, and served through a documented
+                        REST surface.
+                    </p>
+
+                    <h3 class="tv-section-title mt-4 mb-3" style="font-size:1.25rem;">Data honesty</h3>
+                    <ul class="tv-muted" style="line-height:1.85;">
+                        <li><strong>No fabricated statistics.</strong> Search volumes, ranks and trend percentages are only rendered when the upstream source actually publishes them.</li>
+                        <li><strong>Sample data is always labelled.</strong> When every live source fails, TRENDVERSE falls back to a bundled offline dataset and shows a clear “Sample” badge on every card.</li>
+                        <li><strong>Original sources first.</strong> Every article links straight back to the publisher that produced it.</li>
+                    </ul>
+
+                    <h3 class="tv-section-title mt-4 mb-3" style="font-size:1.25rem;">How it works</h3>
+                    <ol class="tv-muted" style="line-height:1.85;">
+                        <li><code class="tv-mono">GoogleTrendsService</code> parses the Google Trends RSS feed and extracts real traffic buckets and rank order.</li>
+                        <li><code class="tv-mono">RssFeedService</code> parses a dependency-free RSS/RDF/Atom reader across dozens of feeds in parallel.</li>
+                        <li><code class="tv-mono">GdeltService</code> opportunistically adds global news signals when the public endpoint is reachable.</li>
+                        <li><code class="tv-mono">TrendingService</code> deduplicates, classifies into 18 categories and caches the snapshot in memory.</li>
+                        <li><code class="tv-mono">TrendingRefreshService</code> keeps the snapshot warm every few minutes in the background.</li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-5">
+                <div class="tv-glass p-4 tv-reveal mb-4">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.25rem;">Technology</h2>
+                    <div class="tv-chips">
+                        <span class="tv-chip">ASP.NET Core MVC</span>
+                        <span class="tv-chip">ASP.NET Core Web API</span>
+                        <span class="tv-chip">.NET 10</span>
+                        <span class="tv-chip">Bootstrap 5</span>
+                        <span class="tv-chip">CSS 3D transforms</span>
+                        <span class="tv-chip">Vanilla JavaScript</span>
+                        <span class="tv-chip">IMemoryCache</span>
+                        <span class="tv-chip">BackgroundService</span>
+                        <span class="tv-chip">System.Xml.Linq</span>
+                    </div>
+                </div>
+
+                <div class="tv-glass p-4 tv-reveal mb-4">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.25rem;">Public API</h2>
+                    <div class="tv-mono" style="font-size:.82rem;line-height:2.1;">
+                        <div><span class="tv-faint">GET</span> /api/trending</div>
+                        <div><span class="tv-faint">GET</span> /api/trending/top</div>
+                        <div><span class="tv-faint">GET</span> /api/trending/category/{slug}</div>
+                        <div><span class="tv-faint">GET</span> /api/trending/search?query=</div>
+                        <div><span class="tv-faint">GET</span> /api/categories</div>
+                        <div><span class="tv-faint">GET</span> /api/news/latest</div>
+                        <div><span class="tv-faint">GET</span> /api/health</div>
+                    </div>
+                </div>
+
+                <div class="tv-glass p-4 tv-reveal">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.25rem;">Open source</h2>
+                    <p class="tv-muted" style="font-size:.92rem;">
+                        The full source code is available on GitHub.
+                    </p>
+                    <a class="tv-btn tv-btn--primary" href="https://github.com/thePrabhanshu-dev/TRENDVERSE" target="_blank" rel="noopener">
+                        <i class="bi bi-github"></i> View repository
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

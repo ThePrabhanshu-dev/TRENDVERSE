@@ -1,0 +1,140 @@
+@{
+    var title = ViewData["Title"] as string ?? "TRENDVERSE";
+    var description = ViewData["MetaDescription"] as string
+        ?? "TRENDVERSE discovers what's trending around you — live topics, stories and categories aggregated from free public sources.";
+    var canonical = ViewData["Canonical"] as string;
+}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>@title — TRENDVERSE</title>
+    <meta name="description" content="@description" />
+    <meta name="theme-color" content="#05060f" />
+    <meta name="color-scheme" content="dark light" />
+    <meta property="og:title" content="@title — TRENDVERSE" />
+    <meta property="og:description" content="@description" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    @if (!string.IsNullOrWhiteSpace(canonical))
+    {
+        <link rel="canonical" href="@canonical" />
+    }
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%238b5cf6'/%3E%3Cstop offset='1' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M16 44 L28 20 L36 34 L44 26 L50 44 Z' fill='white' opacity='.92'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="tv-bg" aria-hidden="true">
+        <span class="tv-bg__orb tv-bg__orb--1"></span>
+        <span class="tv-bg__orb tv-bg__orb--2"></span>
+        <span class="tv-bg__orb tv-bg__orb--3"></span>
+        <span class="tv-bg__grid"></span>
+    </div>
+
+    <a class="visually-hidden-focusable" href="#main">Skip to main content</a>
+
+    <header class="tv-header">
+        <div class="container">
+            <nav class="tv-nav" aria-label="Primary">
+                <a class="tv-logo" href="/" aria-label="TRENDVERSE home">
+                    <span class="tv-logo__mark"><i class="bi bi-graph-up-arrow"></i></span>
+                    <span class="tv-logo__text">TREND<span>VERSE</span></span>
+                </a>
+
+                <div class="tv-nav__links" id="tvNavLinks">
+                    <a class="tv-nav__link" href="/">Home</a>
+                    <a class="tv-nav__link" href="/Trending">Trending</a>
+                    <a class="tv-nav__link" href="/Category">Categories</a>
+                    <a class="tv-nav__link" href="/Search">Search</a>
+                    <a class="tv-nav__link" href="/Home/About">About</a>
+                    <a class="tv-nav__link" href="/api/trending" target="_blank" rel="noopener">API</a>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 ms-auto ms-lg-0">
+                    <button class="tv-icon-btn" type="button" data-theme-toggle aria-label="Switch to light mode" title="Light mode">
+                        <i class="bi bi-sun-fill"></i>
+                    </button>
+                    <a class="tv-btn tv-btn--primary d-none d-sm-inline-flex" href="/Search">
+                        <i class="bi bi-search"></i><span>Explore</span>
+                    </a>
+                    <button class="tv-icon-btn tv-burger" type="button" data-burger aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="tvNavLinks">
+                        <i class="bi bi-list"></i>
+                    </button>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <main id="main">
+        @RenderBody()
+    </main>
+
+    <footer class="tv-footer">
+        <div class="container">
+            <div class="tv-footer__grid">
+                <div>
+                    <a class="tv-logo mb-3" href="/">
+                        <span class="tv-logo__mark"><i class="bi bi-graph-up-arrow"></i></span>
+                        <span class="tv-logo__text">TREND<span>VERSE</span></span>
+                    </a>
+                    <p class="tv-muted" style="max-width:340px;font-size:.9rem;">
+                        A 3D trending topics discovery experience. TRENDVERSE aggregates public news feeds and
+                        Google Trends into a single live, explorable surface.
+                    </p>
+                    <div class="tv-chips">
+                        <span class="tv-chip"><i class="bi bi-broadcast-pin"></i> Live feeds</span>
+                        <span class="tv-chip"><i class="bi bi-lightning-charge"></i> No API keys</span>
+                        <span class="tv-chip"><i class="bi bi-database"></i> No database</span>
+                    </div>
+                </div>
+
+                <div>
+                    <h5>Explore</h5>
+                    <a href="/Trending">Trending Now</a><br />
+                    <a href="/Category">All Categories</a><br />
+                    <a href="/Search">Search Topics</a><br />
+                    <a href="/Home/About">About TRENDVERSE</a>
+                </div>
+
+                <div>
+                    <h5>Categories</h5>
+                    <a href="/Category?slug=artificial-intelligence">Artificial Intelligence</a><br />
+                    <a href="/Category?slug=technology">Technology</a><br />
+                    <a href="/Category?slug=india-news">India News</a><br />
+                    <a href="/Category?slug=cricket">Cricket</a><br />
+                    <a href="/Category?slug=business-finance">Business and Finance</a>
+                </div>
+
+                <div>
+                    <h5>Developers</h5>
+                    <a href="/api/trending" target="_blank" rel="noopener">GET /api/trending</a><br />
+                    <a href="/api/trending/top" target="_blank" rel="noopener">GET /api/trending/top</a><br />
+                    <a href="/api/categories" target="_blank" rel="noopener">GET /api/categories</a><br />
+                    <a href="/api/news/latest" target="_blank" rel="noopener">GET /api/news/latest</a><br />
+                    <a href="https://github.com/thePrabhanshu-dev/TRENDVERSE" target="_blank" rel="noopener">
+                        <i class="bi bi-github"></i> GitHub
+                    </a>
+                </div>
+            </div>
+
+            <div class="tv-footer__bottom">
+                <span>&copy; @DateTime.UtcNow.Year TRENDVERSE — built with ASP.NET Core MVC &amp; Web API on .NET 10.</span>
+                <span class="tv-faint">Content is aggregated from public RSS feeds. All articles link back to their original publishers.</span>
+            </div>
+        </div>
+    </footer>
+
+    <button class="tv-to-top" type="button" data-back-to-top aria-label="Back to top">
+        <i class="bi bi-arrow-up"></i>
+    </button>
+
+    <div class="tv-toast" role="status" aria-live="polite" data-toast></div>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" defer></script>
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

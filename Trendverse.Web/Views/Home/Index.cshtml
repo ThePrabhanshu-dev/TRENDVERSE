@@ -1,0 +1,309 @@
+@model Trendverse.Web.Models.ViewModels.HomeViewModel
+@{
+    ViewData["Title"] = "Discover What's Trending Around You";
+    ViewData["MetaDescription"] = "TRENDVERSE discovers what's trending around you — explore the topics, ideas and stories shaping the world, aggregated live from free public sources.";
+}
+
+<section class="tv-hero">
+    <div class="tv-hero__glow" aria-hidden="true"></div>
+    <span class="tv-cube tv-cube--1" aria-hidden="true"></span>
+    <span class="tv-cube tv-cube--2" aria-hidden="true"></span>
+    <span class="tv-cube tv-cube--3" aria-hidden="true"></span>
+
+    <div class="container">
+        <div class="tv-hero__inner">
+            <span class="tv-eyebrow">
+                @if (Model.IsLive)
+                {
+                    <span class="tv-dot"></span>
+                    <span>Live trend intelligence</span>
+                }
+                else
+                {
+                    <i class="bi bi-database"></i>
+                    <span>Offline sample mode</span>
+                }
+            </span>
+
+            <h1 class="tv-hero__title tv-display">
+                Discover What's Trending <span class="accent">Around You.</span>
+            </h1>
+
+            <p class="tv-hero__sub">
+                Explore the topics, ideas and stories shaping the world.
+            </p>
+
+            <form class="tv-search" method="get" action="/Search" role="search" data-search-form>
+                <i class="bi bi-search tv-search__icon" aria-hidden="true"></i>
+                <label class="visually-hidden" for="heroSearch">Search trending topics</label>
+                <input id="heroSearch" type="search" name="query" placeholder="Search trending topics, stories and categories…" autocomplete="off" />
+                <button class="tv-search__clear" type="button" data-search-clear aria-label="Clear search">
+                    <i class="bi bi-x-circle-fill"></i>
+                </button>
+                <button class="tv-search__btn" type="submit">
+                    <i class="bi bi-stars"></i> Explore
+                </button>
+            </form>
+
+            <div class="tv-chips">
+                <a class="tv-chip" href="/Search?category=artificial-intelligence"><i class="bi bi-cpu"></i> AI</a>
+                <a class="tv-chip" href="/Search?category=india-news"><i class="bi bi-geo-alt"></i> India</a>
+                <a class="tv-chip" href="/Search?category=cricket"><i class="bi bi-ball"></i> Cricket</a>
+                <a class="tv-chip" href="/Search?category=technology"><i class="bi bi-code-slash"></i> Technology</a>
+                <a class="tv-chip" href="/Search?category=bollywood"><i class="bi bi-film"></i> Bollywood</a>
+                <a class="tv-chip" href="/Search?category=business-finance"><i class="bi bi-graph-up"></i> Finance</a>
+            </div>
+
+            <div class="tv-live-note mt-4">
+                <i class="bi bi-clock-history"></i>
+                <span>
+                    Last updated <strong class="tv-mono">@Model.GeneratedAt.UtcDateTime.ToString("dd MMM yyyy, HH:mm") UTC</strong>
+                    &nbsp;·&nbsp; auto refresh in <span class="tv-mono" data-auto-refresh>5m 00s</span>
+                </span>
+                @if (Model.IsLive)
+                {
+                    <span class="tv-badge tv-badge--live"><span class="tv-dot"></span> @Model.LiveSources.Count live source@(Model.LiveSources.Count == 1 ? "" : "s")</span>
+                }
+                else
+                {
+                    <span class="tv-badge tv-badge--sample"><i class="bi bi-database"></i> Sample dataset</span>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+@if (ViewData["StatusMessage"] is string status && !string.IsNullOrWhiteSpace(status))
+{
+    <div class="container">
+        <div class="tv-glass p-3 d-flex flex-wrap align-items-center gap-2 tv-reveal">
+            <i class="bi bi-exclamation-triangle text-warning"></i>
+            <span class="tv-muted">@status</span>
+        </div>
+    </div>
+}
+
+<!-- ============ TRENDING NOW ============ -->
+<section class="py-5">
+    <div class="container">
+        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4 tv-reveal">
+            <div>
+                <span class="tv-eyebrow">Real time</span>
+                <h2 class="tv-section-title mb-1">Trending Now</h2>
+                <p class="tv-section-sub mb-0">Fresh topics surfacing across every connected source.</p>
+            </div>
+            <a class="tv-btn" href="/Trending">See all <i class="bi bi-arrow-right"></i></a>
+        </div>
+
+        <div class="row g-4" data-live-grid>
+            @foreach (var topic in Model.TrendingNow)
+            {
+                <div class="col-12 col-sm-6 col-lg-4 tv-reveal">
+                    <partial name="_TopicCard" model="topic" />
+                </div>
+            }
+        </div>
+
+        <div class="tv-empty" data-search-empty style="display:none;">
+            <div class="tv-empty__icon"><i class="bi bi-search"></i></div>
+            <h3>No trending topics match that search</h3>
+            <p>Try a different keyword, or browse the full trending feed to keep exploring.</p>
+            <a class="tv-btn tv-btn--primary" href="/Trending">Browse trending</a>
+        </div>
+    </div>
+</section>
+
+<!-- ============ TOP 10 ============ -->
+<section class="py-5">
+    <div class="container">
+        <div class="row g-5">
+            <div class="col-12 col-lg-5 tv-reveal">
+                <span class="tv-eyebrow">Leaderboard</span>
+                <h2 class="tv-section-title mb-2">Top 10 Trending Topics</h2>
+                <p class="tv-section-sub">
+                    The ten hottest signals right now. Rank badges appear only when the source
+                    publishes a genuine ranking — no invented numbers.
+                </p>
+                <a class="tv-btn mt-3" href="/Trending?sort=popularity">Open leaderboard <i class="bi bi-arrow-right"></i></a>
+            </div>
+
+            <div class="col-12 col-lg-7 tv-reveal">
+                @foreach (var topic in Model.TopTen)
+                {
+                    <article class="tv-glass tv-glass--hover tv-rank">
+                        <span class="tv-card__shine" aria-hidden="true"></span>
+                        <div class="tv-rank__num">@((Model.TopTen.ToList().IndexOf(topic)) + 1)</div>
+                        <div class="tv-rank__body">
+                            <a class="tv-rank__title" href="/Trending/Details/@topic.Id">@topic.Title</a>
+                            <div class="tv-rank__meta">
+                                <span class="tv-card__source"><i class="bi bi-broadcast"></i> @topic.Source</span>
+                                <span>@topic.Category</span>
+                                <span class="tv-mono">@topic.PublishedAt.UtcDateTime.ToString("dd MMM, HH:mm")</span>
+                                @if (topic.Rank.HasValue)
+                                {
+                                    <span class="tv-badge tv-badge--rank">Source rank #@topic.Rank</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(topic.Traffic))
+                                {
+                                    <span class="tv-badge tv-badge--trend"><i class="bi bi-fire"></i> @topic.Traffic</span>
+                                }
+                                @if (!topic.IsLive)
+                                {
+                                    <span class="tv-badge tv-badge--sample">Sample</span>
+                                }
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ MOST POPULAR ============ -->
+<section class="py-5">
+    <div class="container">
+        <div class="mb-4 tv-reveal">
+            <span class="tv-eyebrow">Popularity</span>
+            <h2 class="tv-section-title mb-1">Most Popular Today</h2>
+            <p class="tv-section-sub mb-0">
+                Ordered by real popularity signals published by the source. Topics without a
+                verifiable signal are placed afterwards by recency.
+            </p>
+        </div>
+
+        <div class="row g-4">
+            @foreach (var topic in Model.MostPopular)
+            {
+                <div class="col-12 col-sm-6 col-lg-4 tv-reveal">
+                    <partial name="_TopicCard" model="topic" />
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- ============ LATEST STORIES ============ -->
+<section class="py-5">
+    <div class="container">
+        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4 tv-reveal">
+            <div>
+                <span class="tv-eyebrow">Newswire</span>
+                <h2 class="tv-section-title mb-1">Latest Trending Stories</h2>
+                <p class="tv-section-sub mb-0">Straight from the publishers — always linking back to the original article.</p>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            @foreach (var article in Model.LatestStories)
+            {
+                <div class="col-12 col-md-6 tv-reveal">
+                    <article class="tv-glass tv-glass--hover tv-card h-100">
+                        <span class="tv-card__shine" aria-hidden="true"></span>
+                        <div class="tv-card__top">
+                            <span class="tv-badge tv-badge--category"><i class="bi bi-folder2-open"></i> @article.Category</span>
+                            @if (article.IsLive)
+                            {
+                                <span class="tv-badge tv-badge--live"><span class="tv-dot"></span> Live</span>
+                            }
+                            else
+                            {
+                                <span class="tv-badge tv-badge--sample"><i class="bi bi-database"></i> Sample</span>
+                            }
+                        </div>
+                        <a class="tv-card__title" href="@article.Url" target="_blank" rel="noopener noreferrer">
+                            @article.Title <i class="bi bi-box-arrow-up-right small"></i>
+                        </a>
+                        @if (!string.IsNullOrWhiteSpace(article.Description))
+                        {
+                            <p class="tv-card__desc">@article.Description</p>
+                        }
+                        <div class="tv-card__meta">
+                            <span class="tv-card__source"><i class="bi bi-broadcast"></i> @article.Source</span>
+                            <span class="tv-mono">@article.PublishedAt.UtcDateTime.ToString("dd MMM, HH:mm")</span>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- ============ CATEGORIES ============ -->
+<section class="py-5" id="categories">
+    <div class="container">
+        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4 tv-reveal">
+            <div>
+                <span class="tv-eyebrow">Explore</span>
+                <h2 class="tv-section-title mb-1">Trending Categories</h2>
+                <p class="tv-section-sub mb-0">Eighteen lenses on the world — pick one and dive in.</p>
+            </div>
+            <a class="tv-btn" href="/Category">All categories <i class="bi bi-arrow-right"></i></a>
+        </div>
+
+        <div class="tv-filters tv-reveal" data-category-filter role="group" aria-label="Filter categories">
+            <button class="tv-filter is-active" type="button" data-filter-chip="all">All</button>
+            @foreach (var category in Model.Categories)
+            {
+                <button class="tv-filter" type="button" data-filter-chip="@category.Slug">@category.Name</button>
+            }
+        </div>
+
+        <div class="row g-4">
+            @foreach (var category in Model.Categories)
+            {
+                <div class="col-12 col-sm-6 col-lg-4 col-xl-3 tv-reveal" data-category-card="@category.Slug">
+                    <a class="tv-cat h-100" href="/Category?slug=@category.Slug" style="--cat-gradient:@category.Gradient">
+                        <span class="tv-cat__icon"><i class="bi @category.Icon"></i></span>
+                        <span class="tv-cat__name">@category.Name</span>
+                        <span class="tv-cat__desc">@category.Description</span>
+                        <span class="tv-cat__count">
+                            <i class="bi bi-lightning-charge"></i> @category.TopicCount topic@(category.TopicCount == 1 ? "" : "s") tracked
+                        </span>
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- ============ NEWSLETTER ============ -->
+<section class="py-5">
+    <div class="container">
+        <div class="tv-newsletter tv-reveal">
+            <div class="row align-items-center g-4 position-relative" style="z-index:2;">
+                <div class="col-12 col-lg-7">
+                    <span class="tv-eyebrow">Stay ahead</span>
+                    <h2 class="tv-section-title mb-2">Get the pulse of the internet, weekly</h2>
+                    <p class="tv-muted mb-0">
+                        One curated briefing of what moved the conversation — the topics, the signals and
+                        the stories worth your attention.
+                    </p>
+                </div>
+                <div class="col-12 col-lg-5">
+                    <form class="tv-newsletter__form" data-newsletter-form novalidate>
+                        <label class="visually-hidden" for="newsletterEmail">Email address</label>
+                        <input class="tv-newsletter__input" id="newsletterEmail" type="email" name="email"
+                               placeholder="you@example.com" required autocomplete="email" />
+                        <button class="tv-newsletter__btn" type="submit">Subscribe</button>
+                    </form>
+                    <p class="tv-faint mt-2 mb-0" style="font-size:.78rem;">
+                        Front-end demo only — no emails are sent and nothing is stored on a server.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ RECENTLY VIEWED ============ -->
+<section class="py-4">
+    <div class="container">
+        <div class="tv-glass p-4 tv-reveal">
+            <h2 class="tv-section-title mb-3" style="font-size:1.35rem;">
+                <i class="bi bi-clock-history"></i> Recently viewed
+            </h2>
+            <div class="tv-chips" data-recent-rail></div>
+        </div>
+    </div>
+</section>

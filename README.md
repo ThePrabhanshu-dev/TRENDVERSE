@@ -1,0 +1,310 @@
+<div align="center">
+
+# 🌌 TRENDVERSE
+
+**Discover What's Trending Around You.**
+
+*Explore the topics, ideas and stories shaping the world.*
+
+[![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![ASP.NET Core MVC](https://img.shields.io/badge/ASP.NET%20Core-MVC-5C2D91?logo=dotnet&logoColor=white)](https://learn.microsoft.com/aspnet/core/mvc)
+[![Bootstrap 5](https://img.shields.io/badge/Bootstrap-5-7952B3?logo=bootstrap&logoColor=white)](https://getbootstrap.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-00C853.svg)](LICENSE)
+
+A premium, futuristic **3D trending-topics discovery** web application built with ASP.NET Core MVC + Web API on **.NET 10**, Bootstrap 5 and dependency-free JavaScript. TRENDVERSE aggregates **real, live trending topics** from free public sources (Google Trends RSS and 29+ publisher RSS/Atom feeds), classifies them into 18 curated categories, and presents them through a glossy glassmorphism / 3D-transform interface with a full REST API.
+
+</div>
+
+---
+
+## 📸 Screenshots
+
+| Homepage | Trending Explorer |
+|---|---|
+| ![Homepage](docs/screenshots/home.png) | ![Trending](docs/screenshots/trending.png) |
+
+| Category | Topic Details |
+|---|---|
+| ![Category](docs/screenshots/category.png) | ![Details](docs/screenshots/details.png) |
+
+| Search | Mobile |
+|---|---|
+| ![Search](docs/screenshots/search.png) | ![Mobile](docs/screenshots/mobile.png) |
+
+---
+
+## ✨ Features
+
+### Discovery
+- **Hero experience** — animated gradient headline, live 3D floating cubes, glowing orb backdrop.
+- **Trending Now** — live feed cards refreshed in the background every 4 minutes.
+- **Top 10 Trending Topics** — ordered by the *real* ranking signal published by the source (no invented scores).
+- **Most Popular Today** — only topics that carry a genuine popularity signal (Google Trends rank + approximate search volume).
+- **Latest Trending Stories** — most recently published articles across all sources.
+- **18 Trending Categories** — Artificial Intelligence, Technology, India News, World News, Business & Finance, Entertainment, Bollywood, Hollywood, Sports, Cricket, Gaming, Education, Science, Health & Lifestyle, Automobile, Startups, Government & Jobs and Social Media — each with its own icon, gradient and hover animation.
+- **Topic details pages** — description, source, publication time, related stories, related topics, "read original" link and share action.
+
+### Search & filtering
+- Instant client-side filtering on the homepage (no round trip) **and** a server-side search page.
+- Keyword search across title, description, source and category (AND semantics over terms).
+- Category filter chips (homepage) and a full filter sidebar (search page).
+- Sort by **latest** or **popularity** — popularity ordering only reorders items that actually have a popularity signal.
+- Clear-search button, search spinner and a designed no-results empty state.
+
+### UI / UX
+- Premium dark theme by default with a full **light mode** toggle (persisted in `localStorage`).
+- Glassmorphism cards, 3D hover lifts, pointer-tracking shine, scroll-reveal animations, animated ambient background.
+- Animated navigation bar with scroll state, mobile off-canvas menu.
+- **Recently viewed topics** (localStorage), **share** via Web Share API with clipboard fallback, **back-to-top** button, toast notifications, loading skeletons, custom 404 page.
+- SEO-friendly titles/descriptions/canonical tags, Open Graph tags, accessible focus states and `prefers-reduced-motion` support.
+- Fully responsive from 320 px phones to large desktops.
+
+### Backend
+- Clean MVC + Web API architecture with DI, async I/O and structured logging.
+- `IMemoryCache` snapshot (5 min TTL) + background `BackgroundService` that warms and refreshes the snapshot every 4 minutes.
+- Graceful degradation: a failing source is logged and skipped; if every source fails the app falls back to clearly-labelled **sample data**.
+- **Zero database, zero EF Core, zero paid APIs.**
+
+---
+
+## 🧱 Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Framework | .NET 10 (`net10.0`), C# 14 |
+| Web | ASP.NET Core MVC + ASP.NET Core Web API (minimal APIs **and** an attribute-routed `/api/v1` controller) |
+| View engine | Razor (`.cshtml`) |
+| Front-end | HTML5, CSS3 (custom properties, 3D transforms, keyframe animations), vanilla JavaScript |
+| UI kit | Bootstrap 5.3 + Bootstrap Icons 1.11 (self-hosted, no CDN required at runtime) |
+| Data | Google Trends RSS, 29+ publisher RSS/Atom feeds, optional GDELT DOC 2.0 API |
+| Storage | In-memory cache + local JSON fallback file (no database) |
+| Hosting | Kestrel / IIS / any .NET 10 capable host |
+
+---
+
+## 📂 Project Structure
+
+```
+TRENDVERSE/
+├─ TRENDVERSE.sln
+├─ .gitignore
+├─ LICENSE
+├─ README.md
+├─ docs/screenshots/          # README imagery
+└─ Trendverse.Web/
+   ├─ Program.cs              # DI, security headers, CSP, minimal API endpoints
+   ├─ appsettings.json
+   ├─ Controllers/
+   │  ├─ HomeController.cs
+   │  ├─ TrendingController.cs
+   │  ├─ CategoryController.cs
+   │  ├─ SearchController.cs
+   │  └─ Api/TrendverseApiController.cs
+   ├─ Models/
+   │  ├─ CategoryInfo.cs       # CategoryInfo, TrendingTopic, NewsArticle, TrendingSnapshot
+   │  └─ ViewModels.cs         # Home/Search/TopicDetails/Category/Error view models
+   ├─ Services/
+   │  ├─ ITrendingService.cs
+   │  ├─ TrendingService.cs    # aggregation, dedupe, cache, search, related topics
+   │  ├─ RssFeedService.cs     # dependency-free RSS / RDF / Atom parser
+   │  ├─ GoogleTrendsService.cs# ht:approx_traffic + rank parsing
+   │  ├─ GdeltService.cs       # optional source, fails gracefully
+   │  ├─ NewsService.cs
+   │  ├─ SampleDataProvider.cs # offline fallback (clearly marked as sample)
+   │  ├─ TrendingRefreshService.cs # background auto-refresh
+   │  ├─ CategoryCatalog.cs    # 18 categories + keyword classifier
+   │  └─ FeedSources.cs        # 29 verified live feeds
+   ├─ Data/sample-topics.json  # offline fallback entries
+   ├─ Views/
+   │  ├─ Home/ Index, About
+   │  ├─ Trending/ Index, Details
+   │  ├─ Category/ Index, All
+   │  ├─ Search/ Index
+   │  └─ Shared/ _Layout, _TopicCard, Error
+   └─ wwwroot/
+      ├─ css/site.css          # complete design system (dark + light)
+      ├─ js/site.js            # theme, nav, search, filters, reveal, share, toast
+      └─ lib/                  # local Bootstrap assets (no build step required)
+```
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- **.NET 10 SDK** (or a newer SDK that can target `net10.0`)
+- Visual Studio 2022 (17.12+) with the **ASP.NET and web development** workload — *or* the .NET CLI
+- A modern browser (Edge / Chrome / Firefox / Safari)
+
+### Run in Visual Studio 2022
+
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/thePrabhanshu-dev/TRENDVERSE.git
+   ```
+
+2. Open the solution:
+
+   ```bash
+   cd TRENDVERSE
+   ```
+
+   Double-click `TRENDVERSE.sln` (or `dotnet restore && dotnet build` first).
+
+3. In Visual Studio, right-click **Trendverse.Web** → **Set as Startup Project**.
+
+4. Press **Ctrl+F5** (or the ▶ green button) to run without debugging. The browser opens at
+   `https://localhost:7xxx` / `http://localhost:5xxx`.
+
+5. To use a fixed port, edit `Trendverse.Web/Properties/launchSettings.json`, or run:
+   `dotnet run --project Trendverse.Web --urls http://localhost:5210`
+
+### Run from the CLI
+
+```bash
+git clone https://github.com/thePrabhanshu-dev/TRENDVERSE.git
+cd TRENDVERSE
+dotnet restore
+dotnet build
+dotnet run --project Trendverse.Web
+```
+
+Then open the URL printed in the console (default `http://localhost:5000`).
+
+### Publish a self-contained build
+
+```bash
+dotnet publish Trendverse.Web -c Release -o ./publish
+./publish/Trendverse.Web.exe
+```
+
+---
+
+## 🔌 API Reference
+
+All endpoints return JSON. The `/api/*` minimal endpoints and the `/api/v1/*` controller mirror
+the same behaviour — pick whichever fits your client.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/health` | Liveness probe. |
+| `GET` | `/api/trending` | Full snapshot envelope: `{ generatedAt, isLive, count, liveSources[], failedSources[], topics[] }`. |
+| `GET` | `/api/trending/top?count=10` | Top trending topics, ordered by the real source rank when available. |
+| `GET` | `/api/trending/category/{category}` | Topics for a category slug (e.g. `cricket`, `artificial-intelligence`). |
+| `GET` | `/api/trending/search?query=&category=&sort=` | Search. `sort` = `latest` (default) or `popularity`. |
+| `GET` | `/api/categories` | The 18 categories with live topic counts. |
+| `GET` | `/api/news/latest?count=20` | Most recent articles across all sources. |
+| `GET` | `/api/v1/...` | Same set, attribute-routed controller version. |
+
+**Example**
+
+```bash
+curl "http://localhost:5210/api/trending/top?count=5"
+```
+
+```json
+[
+  {
+    "id": "gt-b38e67717ff1bc20",
+    "title": "suvarna keralam lottery results",
+    "description": "...",
+    "source": "Onmanorama",
+    "category": "Government and Jobs",
+    "publishedAt": "2026-11-27T12:41:00+00:00",
+    "isLive": true,
+    "hasPopularitySignal": true,
+    "rank": 1,
+    "traffic": "2000+",
+    "origin": "GoogleTrends"
+  }
+]
+```
+
+### Topic model
+
+| Field | Meaning |
+|---|---|
+| `isLive` | `true` when the item came from a live source, `false` for offline sample entries. |
+| `hasPopularitySignal` | `true` only when the publisher supplied a rank / search-volume signal. |
+| `rank` | Position published by the source (currently Google Trends). `null` when unknown. |
+| `traffic` | Approximate search volume exactly as published by the source (e.g. `2000+`). |
+| `origin` | `GoogleTrends`, `Rss`, `Gdelt` or `Sample`. |
+
+---
+
+## 📡 Data Sources & Data Honesty
+
+TRENDVERSE only uses **free and publicly accessible** sources:
+
+- **Google Trends** – `https://trends.google.com/trending/rss?geo=IN` (real rank + approximate traffic).
+- **29 publisher RSS/Atom feeds** – BBC, The Guardian, TechCrunch, The Verge, Ars Technica, NASA,
+  The Hindu, NDTV, ESPNcricinfo, The Indian Express, Business Standard, Hindustan Times, Mint,
+  Polygon, IGN, Wired, Scientific American, Healthline, AutoCar, etc.
+- **GDELT DOC 2.0 API** – optional; rate-limited by the public endpoint, so failures are logged
+  and the source is skipped without breaking the page.
+
+> **No fabricated numbers.** TRENDVERSE never invents search volumes, rankings, percentages or
+> popularity scores. A trend badge is rendered **only** when the upstream source published that
+> value, and every card is clearly tagged `LIVE` (from a live source) or `SAMPLE` (offline
+> fallback). The "Last updated" timestamp always reflects the real snapshot build time.
+
+If the network is unavailable, the site transparently falls back to `Data/sample-topics.json`,
+whose entries are labelled `SAMPLE` and link to internal category pages.
+
+---
+
+## 🛡️ Security & Performance
+
+- Strict **Content-Security-Policy** (`default-src 'self'`, `img-src 'self' data: https:`,
+  `script-src 'self' 'unsafe-inline'`, …) plus
+  `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy`.
+- All front-end libraries (Bootstrap, Bootstrap Icons) are **self-hosted** under `wwwroot/lib`,
+  so the app has no runtime CDN dependency and works fully offline.
+- Razor auto-encodes all output; user input is validated and length-limited (search ≤ 120 chars).
+- **No secrets, API keys or connection strings** are required or stored in the repository.
+- `IMemoryCache` + a shared background refresh means each source is fetched at most once per cycle.
+- `async`/`await` throughout, parallel source fetching with `Task.WhenAll`.
+- `loading="lazy"` on images, `defer` on scripts, CSS custom properties instead of a CSS framework
+  for the custom design system.
+- Response caching enabled, static files served with long-lived cache headers.
+
+---
+
+## 🧪 Testing & Verification
+
+The build is warning-free and every route was exercised against a running instance:
+
+```bash
+dotnet build            # 0 warnings, 0 errors
+dotnet run --project Trendverse.Web
+```
+
+Verified behaviour includes: all MVC pages returning `200` (and `404` for unknown topics/categories),
+all seven API endpoints returning valid JSON, live vs. sample badges rendering correctly, category
+filtering, keyword search, both sort orders, the empty-state path and the background refresh cycle.
+
+---
+
+## 📄 License
+
+Released under the [MIT License](LICENSE).
+
+---
+
+## 👤 Author
+
+**Prabhanshu Shukla** — [@thePrabhanshu-dev](https://github.com/thePrabhanshu-dev)
+
+---
+
+## 🙏 Credits
+
+- [ASP.NET Core](https://learn.microsoft.com/aspnet/core) · [.NET 10](https://dotnet.microsoft.com/)
+- [Bootstrap 5](https://getbootstrap.com/) & [Bootstrap Icons](https://icons.getbootstrap.com/)
+- [Google Trends](https://trends.google.com/) and the publishers whose public RSS feeds power TRENDVERSE.
+
+> *TRENDVERSE is an independent demo project. It is not affiliated with, endorsed by, or sponsored
+> by Google or any of the news publishers whose feeds are aggregated. Article headlines, descriptions
+> and links remain the property of their respective owners.*

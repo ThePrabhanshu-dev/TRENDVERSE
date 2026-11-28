@@ -1,0 +1,110 @@
+@model Trendverse.Web.Models.ViewModels.SearchViewModel
+
+<section class="tv-page-head">
+    <div class="container">
+        <div class="tv-breadcrumb">
+            <a href="/">Home</a> / <a href="/Search">Search</a>
+            @if (!string.IsNullOrEmpty(Model.Category))
+            {
+                <span>/ @Model.Categories.FirstOrDefault(c => c.Slug == Model.Category)?.Name</span>
+            }
+        </div>
+        <h1 class="tv-display tv-section-title mb-2">
+            @if (string.IsNullOrEmpty(Model.Query))
+            {
+                <span>Search trending topics</span>
+            }
+            else
+            {
+                <span>Results for "@Model.Query"</span>
+            }
+        </h1>
+        <p class="tv-section-sub mb-0">
+            @Model.TotalCount matching topic@(Model.TotalCount == 1 ? "" : "s") ·
+            sorted by @(Model.Sort == "popularity" ? "popularity signal" : "most recent")
+        </p>
+    </div>
+</section>
+
+<section class="pb-5">
+    <div class="container">
+        <div class="row g-4">
+            <!-- Filter sidebar -->
+            <aside class="col-12 col-lg-3">
+                <div class="tv-glass p-4 position-sticky" style="top:calc(var(--tv-header-h) + 20px);">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.15rem;">Filters</h2>
+
+                    <form method="get" action="/Search">
+                        <input type="hidden" name="query" value="@Model.Query" />
+
+                        <label class="form-label tv-faint" for="categoryFilter" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.1em;">Category</label>
+                        <select class="tv-select w-100 mb-3" id="categoryFilter" name="category" onchange="this.form.submit()">
+                            <option value="">All categories</option>
+                            @foreach (var category in Model.Categories)
+                            {
+                                <option value="@category.Slug" selected="@(Model.Category == category.Slug)">@category.Name</option>
+                            }
+                        </select>
+
+                        <label class="form-label tv-faint" for="sortFilter" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.1em;">Sort by</label>
+                        <select class="tv-select w-100 mb-3" id="sortFilter" name="sort" onchange="this.form.submit()">
+                            <option value="latest" selected="@(Model.Sort == "latest")">Latest first</option>
+                            <option value="popularity" selected="@(Model.Sort == "popularity")">Popularity (real signals only)</option>
+                        </select>
+
+                        <button class="tv-btn tv-btn--primary w-100" type="submit"><i class="bi bi-funnel"></i> Apply</button>
+                        <a class="tv-btn w-100 mt-2" href="/Search"><i class="bi bi-arrow-counterclockwise"></i> Reset</a>
+                    </form>
+
+                    <hr class="my-4" style="border-color:var(--tv-border);" />
+
+                    <div class="tv-live-note">
+                        <i class="bi bi-info-circle"></i>
+                        <span>
+                            @if (Model.IsLive)
+                            {
+                                <span class="tv-badge tv-badge--live"><span class="tv-dot"></span> Live</span>
+                            }
+                            else
+                            {
+                                <span class="tv-badge tv-badge--sample"><i class="bi bi-database"></i> Sample</span>
+                            }
+                            <span class="ms-1">Updated @Model.GeneratedAt.UtcDateTime.ToString("dd MMM, HH:mm") UTC</span>
+                        </span>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Results -->
+            <div class="col-12 col-lg-9">
+                @if (Model.Results.Count == 0)
+                {
+                    <div class="tv-glass tv-empty">
+                        <div class="tv-empty__icon"><i class="bi bi-search"></i></div>
+                        <h3>No results found</h3>
+                        <p>
+                            We could not find any trending topic matching “@Model.Query”.
+                            Try fewer or broader keywords, or switch to a different category.
+                        </p>
+                        <div class="d-flex flex-wrap gap-2 justify-content-center">
+                            <a class="tv-btn tv-btn--primary" href="/Search">Clear search</a>
+                            <a class="tv-btn" href="/Trending">Browse trending</a>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="row g-4" data-live-grid>
+                        @foreach (var topic in Model.Results)
+                        {
+                            <div class="col-12 col-md-6 tv-reveal" data-search-item
+                                 data-search-text="@(topic.Title + " " + (topic.Description ?? "") + " " + topic.Source + " " + topic.Category)">
+                                <partial name="_TopicCard" model="topic" />
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>

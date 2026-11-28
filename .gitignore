@@ -1,0 +1,83 @@
+## .NET / Visual Studio / Visual Studio Code
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.userprefs
+*.DotSettings.user
+project.lock.json
+project.fragment.lock.json
+artifacts/
+TestResults/
+[Dd]ebug/
+[Rr]elease/
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+.vs/
+TestResults/
+coverage*.json
+coverage*.xml
+coverage*.info
+*.coverage
+*.trx
+*.coveragexml
+
+## NuGet
+*.nupkg
+*.snupkg
+packages/
+!packages/build/
+.nuget/
+nuget.config
+NuGet.config
+obj/project.assets.json
+project.assets.json
+*.nuget.props
+*.nuget.targets
+
+## Rider / JetBrains
+.idea/
+*.sln.iml
+*.iml
+
+## Node / frontend tooling (not used by the app, kept for safety)
+node_modules/
+npm-debug.log*
+yarn-error.log*
+.pnpm-store/
+
+## OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
+$RECYCLE.BIN/
+
+## Secrets and local settings - NEVER commit
+appsettings.Development.Local.json
+appsettings.*.Local.json
+*.env
+.env
+.env.*
+secrets.json
+*.pfx
+*.snk
+*.key
+*.pem
+!.gitkeep
+
+## Local runtime artifacts
+Data/*.cache.json
+logs/
+*.log
+*.db
+*.db-shm
+*.db-wal
