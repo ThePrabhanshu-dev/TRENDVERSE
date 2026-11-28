@@ -1,3 +1,36 @@
+## 🔎 SEO
+
+Search-engine optimisation is built into the app, not bolted on:
+
+- **Clean, pretty URLs** for every page — `/`, `/trending`, `/categories`,
+  `/category/{slug}`, `/topic/{id}`, `/search?query=`, `/about`, `/privacy`.
+  Legacy routes (`/Category?slug=…`, `/Trending/Details/{id}`) **301** to the
+  canonical URL via `SeoRedirectMiddleware`, with tracking parameters stripped.
+- **Per-page metadata** injected by the global `SeoActionFilter`:
+  unique `<title>` (≤ 65 chars, brand never duplicated), `<meta description>`
+  (≤ 158 chars), `<link rel="canonical">`, `<meta name="robots">` and a
+  `googlebot` directive.
+- **Index control** — `index, follow` on content pages; `noindex, follow` on
+  4xx pages and on pages with meaningful query strings (search results and
+  filtered listings), so thin/duplicate URLs never dilute the index.
+- **Open Graph & Twitter cards** on every page, with a branded
+  `1200×630` `og-cover.png`, image dimensions and alt text.
+- **JSON-LD structured data** (schema.org): `WebSite` + `SearchAction`,
+  `Organization`, `CollectionPage`, `ItemList`, `BreadcrumbList` and
+  `NewsArticle` for topic detail pages.
+- **`/robots.txt`** — allows crawling, explicitly allows `/search`, disallows
+  `/api/`, sets `Crawl-delay` and advertises the sitemap.
+- **`/sitemap.xml`** — auto-generated XML sitemap covering the core pages,
+  all 18 category pages and up to 150 topic pages, refreshed as data changes.
+- **Proxy-aware absolute URLs** — canonical, OG, JSON-LD and sitemap URLs honour
+  `X-Forwarded-Proto` / `X-Forwarded-Host`, so they are correct behind a CDN or
+  reverse proxy. Set `Seo:SiteUrl` in `appsettings.json` to pin the production host.
+- **Branded 404** — custom error page that keeps the originally requested URL as
+  its canonical, so soft-404s are avoided.
+- **Accessible, indexable content** — semantic headings, descriptive `alt` text
+  on thumbnails, and a single `<h1>` per page.
+
+---
 <div align="center">
 
 # 🌌 TRENDVERSE
