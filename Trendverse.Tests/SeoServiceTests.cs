@@ -15,14 +15,29 @@ internal sealed class StubTrendingService : ITrendingService
 {
     public IReadOnlyList<TrendingTopic> Topics { get; set; } = Array.Empty<TrendingTopic>();
 
+    public IReadOnlyList<NewsArticle> Articles { get; set; } = Array.Empty<NewsArticle>();
+
+    public bool IsLive { get; set; } = true;
+
+    public string? Message { get; set; }
+
+    public string? LastSearchQuery { get; private set; }
+
+    public string? LastSearchCategory { get; private set; }
+
+    public string? LastSearchSort { get; private set; }
+
+    public TrendingTopic? LastRelatedTopic { get; private set; }
+
     public Task<TrendingSnapshot> GetSnapshotAsync(CancellationToken ct = default) =>
         Task.FromResult(new TrendingSnapshot
         {
             Topics = Topics,
-            Articles = Array.Empty<NewsArticle>(),
+            Articles = Articles,
             GeneratedAt = DateTimeOffset.UtcNow,
-            IsLive = true,
-            LiveSources = new[] { "RSS" }
+            IsLive = IsLive,
+            LiveSources = new[] { "RSS" },
+            Message = Message
         });
 
     public Task<IReadOnlyList<TrendingTopic>> GetTopAsync(int count = 10, CancellationToken ct = default) =>
@@ -34,14 +49,25 @@ internal sealed class StubTrendingService : ITrendingService
     public Task<IReadOnlyList<TrendingTopic>> GetPopularAsync(int count = 10, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<TrendingTopic>>(Topics.Take(count).ToList());
 
-    public Task<SearchResult> SearchAsync(string? query, string? categorySlug, string? sort, CancellationToken ct = default) =>
-        Task.FromResult(new SearchResult(Topics, Topics.Count, true, DateTimeOffset.UtcNow));
+    public Task<SearchResult> SearchAsync(string? query, string? categorySlug, string? sort, CancellationToken ct = default)
+    {
+        LastSearchQuery = query;
+        LastSearchCategory = categorySlug;
+        LastSearchSort = sort;
+
+        return Task.FromResult(new SearchResult(Topics, Topics.Count, IsLive, DateTimeOffset.UtcNow));
+    }
 
     public Task<TrendingTopic?> GetByIdAsync(string id, CancellationToken ct = default) =>
         Task.FromResult(Topics.FirstOrDefault(t => t.Id == id));
 
-    public Task<IReadOnlyList<TrendingTopic>> GetRelatedAsync(TrendingTopic topic, int count = 6, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<TrendingTopic>>(Topics.Take(count).ToList());
+    public Task<IReadOnlyList<TrendingTopic>> GetRelatedAsync(TrendingTopic topic, int count = 6, CancellationToken ct = default)
+    {
+        LastRelatedTopic = topic;
+
+        return Task.FromResult<IReadOnlyList<TrendingTopic>>(
+            Topics.Where(t => t.Id != topic.Id).Take(count).ToList());
+    }
 }
 
 public class SeoServiceTests
