@@ -1,4 +1,5 @@
-﻿@inject Trendverse.Web.Services.Seo.ISeoService SeoService
+﻿@inject Trendverse.Web.Services.Core.IVisitorCounter VisitorCounter
+@inject Trendverse.Web.Services.Seo.ISeoService SeoService
 @{
     var title = ViewData["Title"] as string ?? "TRENDVERSE";
     var description = Trendverse.Web.Services.Seo.SeoMetadata.BuildDescription(
@@ -13,6 +14,7 @@
     var siteUrl = SeoService.SiteUrl;
     var ogImage = SeoService.AbsoluteUrl("/img/og-cover.png");
     var extraJsonLd = ViewData["JsonLd"] as IEnumerable<string> ?? Array.Empty<string>();
+    var visitorStats = VisitorCounter.GetStats();
 }
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
@@ -92,6 +94,11 @@
                 </div>
 
                 <div class="d-flex align-items-center gap-2 ms-auto ms-lg-0">
+                    <span class="tv-visitors-live" title="Visitors online in the last 5 minutes">
+                        <span class="tv-dot"></span>
+                        <span class="tv-visitors-live__count" data-visitors-online>@visitorStats.VisitorsOnline</span>
+                        <span class="tv-visitors-live__label">online</span>
+                    </span>
                     <button class="tv-icon-btn" type="button" data-theme-toggle aria-label="Switch to light mode" title="Light mode">
                         <i class="bi bi-sun-fill"></i>
                     </button>
@@ -126,6 +133,25 @@
                         <span class="tv-chip"><i class="bi bi-broadcast-pin"></i> Live feeds</span>
                         <span class="tv-chip"><i class="bi bi-lightning-charge"></i> No API keys</span>
                         <span class="tv-chip"><i class="bi bi-database"></i> No database</span>
+                    </div>
+
+                    <div class="tv-visitor-stats" aria-label="Visitor statistics">
+                        <div class="tv-visitor-stats__item">
+                            <span class="tv-visitor-stats__value" data-visitors-today>@visitorStats.VisitorsToday</span>
+                            <span class="tv-visitor-stats__label">Visitors today</span>
+                        </div>
+                        <div class="tv-visitor-stats__item">
+                            <span class="tv-visitor-stats__value" data-visitors-online>@visitorStats.VisitorsOnline</span>
+                            <span class="tv-visitor-stats__label">Online now</span>
+                        </div>
+                        <div class="tv-visitor-stats__item">
+                            <span class="tv-visitor-stats__value" data-visitors-total>@visitorStats.TotalVisitors</span>
+                            <span class="tv-visitor-stats__label">Total visitors</span>
+                        </div>
+                        <div class="tv-visitor-stats__item">
+                            <span class="tv-visitor-stats__value" data-visitor-views>@visitorStats.PageViewsToday</span>
+                            <span class="tv-visitor-stats__label">Page views today</span>
+                        </div>
                     </div>
                 </div>
 

@@ -388,6 +388,36 @@
     setInterval(tick, 1000);
   }
 
+  /* ---------------- Visitor counter ---------------- */
+  function initVisitorStats() {
+    var online = $('[data-visitors-online]');
+    var today = $('[data-visitors-today]');
+    var total = $('[data-visitors-total]');
+    var views = $('[data-visitor-views]');
+
+    if (!online && !today && !total && !views) return;
+
+    var set = function (el, value) {
+      if (el && typeof value === 'number') el.textContent = String(value);
+    };
+
+    var refresh = function () {
+      fetch('/api/stats', { headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (!data) return;
+          set(online, data.visitorsOnline);
+          set(today, data.visitorsToday);
+          set(total, data.totalVisitors);
+          set(views, data.pageViewsToday);
+        })
+        .catch(function () { /* the counter is decorative - never break the page */ });
+    };
+
+    // Keep the numbers fresh without reloading the page.
+    setInterval(refresh, 30000);
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initTheme();
     initHeader();
@@ -401,5 +431,6 @@
     initNewsletter();
     initClock();
     initAutoRefresh();
+    initVisitorStats();
   });
 })();

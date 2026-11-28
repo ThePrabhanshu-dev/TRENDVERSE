@@ -96,6 +96,7 @@ A premium, futuristic **3D trending-topics discovery** web application built wit
 - Clean MVC + Web API architecture with DI, async I/O and structured logging.
 - `IMemoryCache` snapshot (5 min TTL) + background `BackgroundService` that warms and refreshes the snapshot every 4 minutes.
 - Graceful degradation: a failing source is logged and skipped; if every source fails the app falls back to clearly-labelled **sample data**.
+- **Live visitor counter** — anonymous in-memory stats (visitors today, online now, total visitors, page views today) shown as a pulsing "online" pill in the header and a stats panel in the footer, refreshed every 30 s from `GET /api/stats`. Visitors are identified by a truncated SHA-256 hash of IP + user agent, so no raw address or personal data is ever stored and no cookie is needed.
 - **Zero database, zero EF Core, zero paid APIs.**
 
 ---
@@ -133,6 +134,10 @@ TRENDVERSE/
    │  ├─ CategoryController.cs
    │  ├─ SearchController.cs
    │  └─ Api/TrendverseApiController.cs
+   ├─ Filters/
+   │  ├─ SeoActionFilter.cs      # per-page <title>/description/canonical/OG
+   │  ├─ SeoRedirectMiddleware.cs # 301 legacy URLs → clean URLs
+   │  └─ VisitorCounterMiddleware.cs # records page views (skips api/static)
    ├─ Models/                  # one type per file
    │  ├─ CategoryInfo.cs
    │  ├─ TrendingTopic.cs
@@ -149,7 +154,9 @@ TRENDVERSE/
    │  │  ├─ SampleDataProvider.cs # offline fallback (clearly marked as sample)
    │  │  ├─ TrendingRefreshService.cs # background auto-refresh
    │  │  ├─ ImageUrlPolicy.cs     # blocks non-HTTPS / malformed thumbnails (CSP safe)
-   │  │  └─ CategoryCatalog.cs    # 18 categories + keyword classifier
+   │  │  ├─ CategoryCatalog.cs    # 18 categories + keyword classifier
+   │  │  ├─ VisitorCounter.cs     # in-memory visitors / page views / online-now stats
+   │  │  └─ VisitorIdentity.cs    # anonymous SHA-256 visitor id (no raw IP stored)
    │  ├─ Feeds/
    │  │  ├─ RssFeedService.cs     # dependency-free RSS / RDF / Atom parser
    │  │  ├─ GoogleTrendsService.cs# ht:approx_traffic + rank parsing
@@ -276,6 +283,7 @@ the same behaviour — pick whichever fits your client.
 | `GET` | `/api/trending/search?query=&category=&sort=` | Search. `sort` = `latest` (default) or `popularity`. |
 | `GET` | `/api/categories` | The 18 categories with live topic counts. |
 | `GET` | `/api/news/latest?count=20` | Most recent articles across all sources. |
+| `GET` | `/api/stats` | Visitor stats: `{ visitorsToday, pageViewsToday, visitorsOnline, totalVisitors, generatedAt }`. |
 | `GET` | `/api/v1/...` | Same set, attribute-routed controller version. |
 
 **Example**

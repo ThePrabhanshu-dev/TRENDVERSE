@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using Microsoft.AspNetCore.HttpOverrides;
 using Trendverse.Web.Filters;
 using Trendverse.Web.Services.Core;
 using Trendverse.Web.Services.Feeds;
@@ -114,7 +115,20 @@ builder.Services.AddSingleton<ITrendingService, TrendingService>();
 builder.Services.AddSingleton<INewsService, NewsService>();
 builder.Services.AddHostedService<TrendingRefreshService>();
 
+// Visitor counter. Kept in memory on purpose: the project has no database, and
+// the counters are meant to be a live snapshot of the current session.
+builder.Services.AddSingleton<IVisitorCounter, VisitorCounter>();
+
 builder.Services.AddHsts(options => options.MaxAge = TimeSpan.FromDays(365));
+
+// Honour the forwarded headers sent by the reverse proxy / Cloudflare tunnel so the
+// visitor counter sees the real client address instead of the tunnel's own.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 var app = builder.Build();
 
@@ -132,6 +146,11 @@ else
 }
 
 app.UseResponseCaching();
+
+// Trust the forwarded headers of the reverse proxy / Cloudflare tunnel. This has to run
+// before the HTTPS redirection so the public scheme (https) is known.
+app.UseForwardedHeaders();
+
 app.UseHttpsRedirection();
 
 // Security headers.
@@ -174,6 +193,10 @@ app.UseStaticFiles(new StaticFileOptions
 // redirected to their single, lowercase SEO equivalent (e.g. /Category?slug=cricket
 // becomes /category/cricket). Runs after the static files so assets are served as-is.
 app.UseMiddleware<SeoRedirectMiddleware>();
+
+// Visitor counter: records a page view for every rendered HTML page. It runs after the
+// static files and the canonical redirect so assets and 301s are never counted.
+app.UseMiddleware<VisitorCounterMiddleware>();
 
 // Render the branded 404 page for any unmatched page request (API paths are excluded so
 // that JSON consumers keep receiving a plain 404). Registered before routing so the
@@ -275,6 +298,21 @@ app.MapGet("/api/news/latest", async (INewsService news, int? count, Cancellatio
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok", application = "TRENDVERSE", utc = DateTimeOffset.UtcNow }))
     .AllowAnonymous()
     .WithName("Health");
+
+app.MapGet("/api/stats", (IVisitorCounter counter) =>
+{
+    var stats = counter.GetStats();
+    return Results.Ok(new
+    {
+        visitorsToday = stats.VisitorsToday,
+        pageViewsToday = stats.PageViewsToday,
+        visitorsOnline = stats.VisitorsOnline,
+        totalVisitors = stats.TotalVisitors,
+        generatedAt = stats.GeneratedAt
+    });
+})
+    .AllowAnonymous()
+    .WithName("GetVisitorStats");
 
 // ---------------------------------------------------------------------------
 // SEO endpoints
