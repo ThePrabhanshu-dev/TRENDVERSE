@@ -25,6 +25,9 @@ public sealed class TrendingService : ITrendingService
 
     private const string CacheKey = "trendverse:snapshot";
 
+    /// <summary>Maximum number of feed requests in flight at the same time.</summary>
+    private static readonly SemaphoreSlim _feedGate = new(8);
+
     public TrendingService(
         IRssFeedService rss,
         IGoogleTrendsService trends,
@@ -77,7 +80,7 @@ public sealed class TrendingService : ITrendingService
                         Category = CategoryCatalog.NameFor(categorySlug),
                         CategorySlug = categorySlug,
                         PublishedAt = entry.PublishedAt,
-                        ImageUrl = entry.ImageUrl,
+                        ImageUrl = ImageUrlPolicy.Normalize(entry.ImageUrl),
                         Traffic = entry.Traffic,
                         Rank = entry.Rank,
                         Origin = "Google Trends",
@@ -96,9 +99,12 @@ public sealed class TrendingService : ITrendingService
             failedSources.Add("Google Trends");
         }
 
-        // --- RSS feeds (all categories in parallel) ---
+        // --- RSS feeds ---
+        // The catalogue holds 40 feeds. Firing all of them at once saturates the local
+        // socket pool and every request hits the client timeout, so the fan-out is bounded.
         var feedTasks = FeedSources.All.Select(async source =>
         {
+            await _feedGate.WaitAsync(ct).ConfigureAwait(false);
             try
             {
                 var items = await _rss.FetchAsync(source, ct).ConfigureAwait(false);
@@ -107,7 +113,12 @@ public sealed class TrendingService : ITrendingService
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or System.Xml.XmlException)
             {
                 _logger.LogWarning(ex, "Feed {Feed} unavailable.", source.Name);
-                return (Source: source, Items: (IReadOnlyList<FeedItem>)Array.Empty<FeedItem>(), Error: (Exception?)ex);            }
+                return (Source: source, Items: (IReadOnlyList<FeedItem>)Array.Empty<FeedItem>(), Error: (Exception?)ex);
+            }
+            finally
+            {
+                _feedGate.Release();
+            }
         }).ToList();
 
         var feedResults = await Task.WhenAll(feedTasks).ConfigureAwait(false);
@@ -140,7 +151,7 @@ public sealed class TrendingService : ITrendingService
                     Category = CategoryCatalog.NameFor(source.CategorySlug),
                     CategorySlug = source.CategorySlug,
                     PublishedAt = item.PublishedAt,
-                    ImageUrl = item.ImageUrl,
+                    ImageUrl = ImageUrlPolicy.Normalize(item.ImageUrl),
                     Origin = "RSS",
                     IsLive = true
                 };
@@ -194,7 +205,7 @@ public sealed class TrendingService : ITrendingService
                             Category = CategoryCatalog.NameFor(categorySlug),
                             CategorySlug = categorySlug,
                             PublishedAt = article.PublishedAt,
-                            ImageUrl = article.ImageUrl,
+                            ImageUrl = ImageUrlPolicy.Normalize(article.ImageUrl),
                             // GDELT publishes no popularity figures, so no rank or traffic is attached.
                             Origin = "GDELT",
                             IsLive = true

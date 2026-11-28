@@ -148,6 +148,7 @@ TRENDVERSE/
    │  │  ├─ NewsService.cs
    │  │  ├─ SampleDataProvider.cs # offline fallback (clearly marked as sample)
    │  │  ├─ TrendingRefreshService.cs # background auto-refresh
+   │  │  ├─ ImageUrlPolicy.cs     # blocks non-HTTPS / malformed thumbnails (CSP safe)
    │  │  └─ CategoryCatalog.cs    # 18 categories + keyword classifier
    │  ├─ Feeds/
    │  │  ├─ RssFeedService.cs     # dependency-free RSS / RDF / Atom parser

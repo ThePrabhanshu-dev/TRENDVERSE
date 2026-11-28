@@ -82,7 +82,7 @@ public sealed class SampleDataProvider : ISampleDataProvider
             Category = t.Category,
             CategorySlug = t.CategorySlug,
             PublishedAt = t.PublishedAt,
-            ImageUrl = t.ImageUrl,
+            ImageUrl = ImageUrlPolicy.Normalize(t.ImageUrl),
             IsLive = false
         }).ToList();
 
@@ -99,7 +99,7 @@ public sealed class SampleDataProvider : ISampleDataProvider
         Category = t.Category,
         CategorySlug = t.CategorySlug,
         PublishedAt = t.PublishedAt,
-        ImageUrl = t.ImageUrl,
+        ImageUrl = ImageUrlPolicy.Normalize(t.ImageUrl),
         Traffic = t.Traffic,
         Rank = t.Rank,
         Origin = "Sample",

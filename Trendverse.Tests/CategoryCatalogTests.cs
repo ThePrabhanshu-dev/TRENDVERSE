@@ -95,4 +95,45 @@ public class CategoryCatalogTests
             Assert.StartsWith("https://", feed.Url, StringComparison.OrdinalIgnoreCase);
         }
     }
+
+    /// <summary>
+    /// Regression guard: every category must have at least one feed, otherwise the category
+    /// page renders "0 topics tracked" because RSS items inherit their feed's category.
+    /// </summary>
+    [Fact]
+    public void EveryCategory_HasAtLeastOneFeed()
+    {
+        foreach (var category in CategoryCatalog.All)
+        {
+            Assert.True(
+                FeedSources.ForCategory(category.Slug).Any(),
+                $"Category '{category.Slug}' has no feed and would always show '0 topics tracked'.");
+        }
+    }
+
+    [Fact]
+    public void FeedSources_ExcludeKnownDeadFeeds()
+    {
+        var urls = FeedSources.All.Select(f => f.Url).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        Assert.DoesNotContain("https://www.theguardian.com/motor/cars/rss", urls);
+    }
+
+    /// <summary>
+    /// Regression guard: specific categories must win over the broad ones (technology,
+    /// business, entertainment) that used to shadow them.
+    /// </summary>
+    [Theory]
+    [InlineData("Instagram influencers use WhatsApp marketing campaigns for business growth", "social-media")]
+    [InlineData("TikTok viral videos dominate social media platforms", "social-media")]
+    [InlineData("PlayStation 5 game trailer reveals new console release date", "gaming")]
+    [InlineData("Nintendo Switch esports tournament announced", "gaming")]
+    [InlineData("Startup raises seed round funding at a higher valuation", "startups")]
+    [InlineData("Bollywood actor Salman Khan announces a new film", "bollywood")]
+    [InlineData("Tesla electric vehicle prices fall in a new auto market", "automobile")]
+    [InlineData("Sarkari Result government jobs notification for railway recruitment", "government-jobs")]
+    public void GuessCategory_PrefersSpecificCategoriesOverBroadOnes(string title, string expected)
+    {
+        Assert.Equal(expected, CategoryCatalog.GuessCategory(title));
+    }
 }

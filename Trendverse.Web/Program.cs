@@ -4,7 +4,42 @@ using Trendverse.Web.Services.Core;
 using Trendverse.Web.Services.Feeds;
 using Trendverse.Web.Services.Seo;
 
-var builder = WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    ContentRootPath = ResolveContentRoot()
+});
+
+/// <summary>
+/// Resolves the folder that holds <c>wwwroot</c> (and the Razor views).
+/// <para>
+/// The content root normally follows the current working directory, so launching the
+/// published assembly from the repository root would leave every static file 404-ing and
+/// render the site unstyled. When the working directory has no <c>wwwroot</c>, the lookup
+/// walks up from the assembly location until it finds the project folder instead.
+/// </para>
+/// </summary>
+static string ResolveContentRoot()
+{
+    var current = Directory.GetCurrentDirectory();
+    if (Directory.Exists(Path.Combine(current, "wwwroot")))
+    {
+        return current;
+    }
+
+    var directory = new DirectoryInfo(AppContext.BaseDirectory);
+    while (directory is not null)
+    {
+        if (Directory.Exists(Path.Combine(directory.FullName, "wwwroot")))
+        {
+            return directory.FullName;
+        }
+
+        directory = directory.Parent;
+    }
+
+    return current;
+}
 
 // Hosted platforms (Render, Railway, Fly.io, Azure App Service, ...) inject the
 // public port through the PORT environment variable. Bind to it when present so
@@ -44,10 +79,15 @@ builder.Services.AddResponseCaching();
 // Outbound HTTP clients for the live data sources.
 builder.Services.AddHttpClient("rss", client =>
 {
-    client.Timeout = TimeSpan.FromSeconds(20);
+    client.Timeout = TimeSpan.FromSeconds(30);
     client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/rss+xml"));
     client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/xml"));
     client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("text/xml"));
+})
+.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+{
+    MaxConnectionsPerServer = 16,
+    PooledConnectionLifetime = TimeSpan.FromMinutes(5)
 });
 
 builder.Services.AddHttpClient("trends", client =>

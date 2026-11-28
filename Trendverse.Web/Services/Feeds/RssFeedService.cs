@@ -34,10 +34,25 @@ public sealed class RssFeedService : IRssFeedService
     public async Task<IReadOnlyList<FeedItem>> FetchAsync(FeedSource source, CancellationToken ct = default)
     {
         var client = _httpClientFactory.CreateClient("rss");
-        client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "TrendverseBot/1.0 (+https://github.com/thePrabhanshu-dev/TRENDVERSE)");
+        // Several publishers reject unknown bots outright, so identify as a regular reader.
+        client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent",
+            "Mozilla/5.0 (compatible; TrendverseBot/1.0; +https://github.com/thePrabhanshu-dev/TRENDVERSE)");
 
-        var xml = await client.GetStringAsync(source.Url, ct).ConfigureAwait(false);
-        return ParseOrThrow(xml, source.Name);
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            try
+            {
+                var xml = await client.GetStringAsync(source.Url, ct).ConfigureAwait(false);
+                return ParseOrThrow(xml, source.Name);
+            }
+            catch (Exception ex) when (attempt == 0 && ex is HttpRequestException or TaskCanceledException)
+            {
+                // Publishers rate-limit bursts; one short-delayed retry recovers most feeds.
+                await Task.Delay(TimeSpan.FromMilliseconds(750), ct).ConfigureAwait(false);
+            }
+        }
+
+        return Array.Empty<FeedItem>();
     }
 
     /// <summary>

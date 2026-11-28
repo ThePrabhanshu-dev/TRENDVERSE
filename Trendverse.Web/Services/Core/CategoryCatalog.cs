@@ -48,26 +48,29 @@ public static class CategoryCatalog
     {
         var t = (title + " " + (source ?? string.Empty)).ToLowerInvariant();
 
+        // Ordered from the most specific category to the most generic one. The first
+        // matching rule wins, so broad topics (technology, business, entertainment) must
+        // stay last or they would shadow the narrower categories above them.
         (string Slug, string[] Keys)[] rules =
         {
             ("cricket", new[] { "cricket", "wicket", "batsman", "innings", "test match", "t20", "ipl", "bcci", "icc", "odi", "ashwin", "kohli", "boundary", "cricketer", "champions trophy", "white ball" }),
+            ("bollywood", new[] { "bollywood", "hindi film", "hindi cinema", "bollywood actor", "bollywood actress", "bollywood singer", "bollywood movie", "box office collection", "suriya", "rajinikanth", "shah rukh khan", "salman khan", "deepika padukone", "akshay kumar", "ajay devgn", "vijay bhushan", "prabhas", "allu arjun", "rashmika" }),
             ("hollywood", new[] { "hollywood", "oscar", "grammy", "netflix", "hbo", "marvel", "dc studios", "blockbuster", "box office", "disney", "sony pictures", "warner bros", "celebrity" }),
-            ("bollywood", new[] { "bollywood", "hindi film", "actor", "actress", "singer", "suriya", "vijay", "rajinikanth" }),
-            ("artificial-intelligence", new[] { "artificial intelligence", "machine learning", "llm", "gpt", "chatbot", "openai", "anthropic", "deepseek", "neural", "ai model", "ai chip", "ai agent", "copilot", "gemini", "claude", "nvidia" }),
-            ("gaming", new[] { "gaming", "playstation", "xbox", "nintendo", "esports", "console", "rpg", "videogame" }),
-            ("startups", new[] { "startup", "start-up", "funding round", "venture", "seed round", "series a", "unicorn", "valuation" }),
-            ("automobile", new[] { "electric vehicle", "tesla", "motor", "two-wheeler", "suv", "sedan", "car", "cars", "bike", "vehicle" }),
-            ("government-jobs", new[] { "government", "jobs", "job", "recruitment", "sarkari", "vacancy", "railway", "ssc", "bank exam", "police", "parliament", "ministry", "bill", "lottery", "yojana", "scheme" }),
+            ("artificial-intelligence", new[] { "artificial intelligence", "machine learning", "llm", "gpt", "chatbot", "openai", "anthropic", "deepseek", "neural", "ai model", "ai chip", "ai agent", "ai tool", "github copilot", "microsoft copilot", "google gemini", "gemini model", "anthropic claude", "claude ai", "nvidia", "midjourney", "stable diffusion", "hugging face" }),
+            ("gaming", new[] { "gaming", "gameplay", "video game", "videogame", "playstation", "xbox", "nintendo", "esports", "console", "rpg", "steam deck", "game trailer" }),
+            ("startups", new[] { "startup", "start-up", "funding round", "seed round", "series a", "series b", "unicorn", "valuation", "venture capital", "vc fund", "accelerator" }),
+            ("social-media", new[] { "social media", "instagram", "facebook", "twitter", "tiktok", "youtube", "whatsapp", "linkedin", "reddit", "influencer", "viral" }),
+            ("automobile", new[] { "automobile", "car", "cars", "suv", "sedan", "hatchback", "crossover", "tesla", "electric vehicle", "two-wheeler", "motorcycle", "bmw", "mercedes", "motors" }),
+            ("government-jobs", new[] { "government", "jobs", "job", "recruitment", "sarkari", "vacancy", "railway", "ssc", "bank exam", "police", "parliament", "ministry", "new bill", "bill passed", "lottery", "yojana", "scheme" }),
             ("business-finance", new[] { "business", "market", "stock", "shares", "economy", "inflation", "gdp", "ipo", "bank", "rupee", "dollar", "earnings", "trade", "tariff" }),
             ("science", new[] { "science", "space", "nasa", "isro", "research", "physics", "quantum", "satellite", "rocket", "mars", "discovery", "scientists" }),
             ("health-lifestyle", new[] { "health", "wellness", "fitness", "diet", "nutrition", "sleep", "mental health", "yoga", "skin", "doctor", "hospital" }),
-            ("education", new[] { "education", "school", "college", "university", "student", "exam result", "board exam", "cbse", "neet", "jee", "upsc", "scholarship", "ibps", "scorecard", "mains", "prelims" }),
-            ("social-media", new[] { "social media", "instagram", "facebook", "twitter", "tiktok", "youtube", "whatsapp", "linkedin", "reddit", "influencer", "viral" }),
+            ("education", new[] { "education", "school", "college", "university", "student", "exam result", "board exam", "cbse", "neet", "jee", "upsc", "scholarship", "ibps", "scorecard", "mains exam", "prelims exam" }),
             ("india-news", new[] { "india", "indian", "delhi", "mumbai", "bengaluru", "kerala", "maharashtra", "tamil nadu", "modi", "rahul gandhi", "supreme court", "karnataka", "rajasthan", "bihar", "gujarat" }),
             ("world-news", new[] { "trump", "biden", "putin", "ukraine", "gaza", "israel", "china", "russia", "europe", "united nations", "ceasefire", "election", "washington" }),
             ("sports", new[] { "football", "soccer", "tennis", "olympic", "nba", "formula 1", "f1", "hockey", "badminton", "athletics", "premier league" }),
             ("entertainment", new[] { "entertainment", "celebrity", "tv show", "streaming", "concert", "music", "album", "festival", "awards" }),
-            ("technology", new[] { "technology", "tech", "software", "semiconductor", "iphone", "android", "google", "microsoft", "apple", "meta", "samsung", "internet", "smartphone" })
+            ("technology", new[] { "technology", "tech", "software", "semiconductor", "iphone", "android", "google", "microsoft", "apple", "meta platform", "meta ai", "mark zuckerberg", "samsung", "internet", "smartphone" })
         };
 
         foreach (var (slug, keys) in rules)
