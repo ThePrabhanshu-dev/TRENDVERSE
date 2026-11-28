@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Trendverse.Web.Models.ViewModels;
-using Trendverse.Web.Services;
+using Trendverse.Web.Services.Core;
+using Trendverse.Web.Services.Feeds;
 using Trendverse.Web.Services.Seo;
 
 namespace Trendverse.Web.Controllers;

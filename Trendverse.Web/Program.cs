@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using Trendverse.Web.Filters;
-using Trendverse.Web.Services;
+using Trendverse.Web.Services.Core;
+using Trendverse.Web.Services.Feeds;
 using Trendverse.Web.Services.Seo;
 
 var builder = WebApplication.CreateBuilder(args);

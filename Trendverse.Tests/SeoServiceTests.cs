@@ -5,7 +5,8 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Trendverse.Web.Models;
-using Trendverse.Web.Services;
+using Trendverse.Web.Services.Core;
+using Trendverse.Web.Services.Feeds;
 using Trendverse.Web.Services.Seo;
 
 namespace Trendverse.Tests;

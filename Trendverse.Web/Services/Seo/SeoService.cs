@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Options;
+using Trendverse.Web.Services.Core;
 
 namespace Trendverse.Web.Services.Seo;
 

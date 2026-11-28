@@ -133,20 +133,28 @@ TRENDVERSE/
    │  ├─ CategoryController.cs
    │  ├─ SearchController.cs
    │  └─ Api/TrendverseApiController.cs
-   ├─ Models/
-   │  ├─ CategoryInfo.cs       # CategoryInfo, TrendingTopic, NewsArticle, TrendingSnapshot
-   │  └─ ViewModels.cs         # Home/Search/TopicDetails/Category/Error view models
+   ├─ Models/                  # one type per file
+   │  ├─ CategoryInfo.cs
+   │  ├─ TrendingTopic.cs
+   │  ├─ NewsArticle.cs
+   │  ├─ TrendingSnapshot.cs
+   │  ├─ SearchResult.cs
+   │  └─ ViewModels/           # Home/Search/TopicDetails/Category/Error view models
    ├─ Services/
-   │  ├─ ITrendingService.cs
-   │  ├─ TrendingService.cs    # aggregation, dedupe, cache, search, related topics
-   │  ├─ RssFeedService.cs     # dependency-free RSS / RDF / Atom parser
-   │  ├─ GoogleTrendsService.cs# ht:approx_traffic + rank parsing
-   │  ├─ GdeltService.cs       # optional source (GDELT DOC 2.0), fails gracefully
-   │  ├─ NewsService.cs
-   │  ├─ SampleDataProvider.cs # offline fallback (clearly marked as sample)
-   │  ├─ TrendingRefreshService.cs # background auto-refresh
-   │  ├─ CategoryCatalog.cs    # 18 categories + keyword classifier
-   │  └─ FeedSources.cs        # 29 verified live feeds
+   │  ├─ Core/
+   │  │  ├─ ITrendingService.cs
+   │  │  ├─ TrendingService.cs    # aggregation, dedupe, cache, search, related topics
+   │  │  ├─ CategoryCountProvider.cs
+   │  │  ├─ NewsService.cs
+   │  │  ├─ SampleDataProvider.cs # offline fallback (clearly marked as sample)
+   │  │  ├─ TrendingRefreshService.cs # background auto-refresh
+   │  │  └─ CategoryCatalog.cs    # 18 categories + keyword classifier
+   │  ├─ Feeds/
+   │  │  ├─ RssFeedService.cs     # dependency-free RSS / RDF / Atom parser
+   │  │  ├─ GoogleTrendsService.cs# ht:approx_traffic + rank parsing
+   │  │  ├─ GdeltService.cs       # optional source (GDELT DOC 2.0), fails gracefully
+   │  │  └─ FeedSources.cs        # 29 verified live feeds
+   │  └─ Seo/                    # SEO metadata, sitemap, structured data
    ├─ Data/sample-topics.json  # offline fallback entries
    ├─ Views/
    │  ├─ Home/ Index, About

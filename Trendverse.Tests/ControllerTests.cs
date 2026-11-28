@@ -7,7 +7,8 @@ using Trendverse.Web.Controllers;
 using Trendverse.Web.Controllers.Api;
 using Trendverse.Web.Models;
 using Trendverse.Web.Models.ViewModels;
-using Trendverse.Web.Services;
+using Trendverse.Web.Services.Core;
+using Trendverse.Web.Services.Feeds;
 
 namespace Trendverse.Tests;
 
