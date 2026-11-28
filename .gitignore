@@ -80,6 +80,10 @@ logs/
 *.log
 app.err
 app.log
+tunnel.err
+tunnel.log
+porttest.err
+porttest.log
 *.db
 *.db-shm
 *.db-wal

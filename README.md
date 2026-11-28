@@ -182,6 +182,44 @@ dotnet publish Trendverse.Web -c Release -o ./publish
 
 ---
 
+## ☁️ Deployment
+
+TRENDVERSE is a standard ASP.NET Core app with **no database**, so it deploys to any
+host that runs .NET 10. The app honours the `PORT` environment variable used by
+Render, Railway, Fly.io, Azure App Service and Heroku.
+
+### One-click free deploy (Render Blueprint)
+
+1. Sign in at [render.com](https://render.com) with GitHub.
+2. **New → Blueprint** → select `ThePrabhanshu-dev/TRENDVERSE`.
+3. Render reads [`render.yaml`](render.yaml) and deploys automatically.
+
+You get a public URL like `https://trendverse.onrender.com`.
+
+### Docker
+
+```bash
+docker build -t trendverse .
+docker run -p 8080:8080 trendverse
+```
+
+The [Dockerfile](Dockerfile) is a multi-stage build that publishes the app and runs it
+as a non-root user with a `/api/health` health check.
+
+### Any other .NET host
+
+```bash
+dotnet publish Trendverse.Web -c Release -o ./publish
+./publish/Trendverse.Web     # set PORT=8080 in the host dashboard
+```
+
+### GitHub Actions CI
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) restores, builds and runs the
+full test suite on every push and pull request to `main`.
+
+---
+
 ## 🔌 API Reference
 
 All endpoints return JSON. The `/api/*` minimal endpoints and the `/api/v1/*` controller mirror

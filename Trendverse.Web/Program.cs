@@ -3,6 +3,17 @@ using Trendverse.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Hosted platforms (Render, Railway, Fly.io, Azure App Service, ...) inject the
+// public port through the PORT environment variable. Bind to it when present so
+// the same build runs unchanged behind a reverse proxy.
+var platformPort = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(platformPort)
+    && int.TryParse(platformPort, out var port)
+    && port > 0)
+{
+    builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+}
+
 // ---------------------------------------------------------------------------
 // Services
 // ---------------------------------------------------------------------------

@@ -1,0 +1,21 @@
+# TRENDVERSE - one-click free deployment blueprint for Render.
+# 1. Push this repo to GitHub (done).
+# 2. Go to https://render.com -> New -> Blueprint -> select this repository.
+# 3. Render detects render.yaml and deploys the free web service automatically.
+#
+# The public URL will look like: https://trendverse.onrender.com
+services:
+  - type: web
+    name: trendverse
+    runtime: dotnet
+    plan: free
+    rootDir: Trendverse.Web
+    buildCommand: dotnet publish -c Release -o out
+    startCommand: ./out/Trendverse.Web
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: PORT
+        value: 8080

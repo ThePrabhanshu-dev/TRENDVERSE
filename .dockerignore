@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+**/.vs/
+**/.vscode/
+**/node_modules/
+**/TestResults/
+**/*.user
+**/app.log
+**/app.err
+**/tunnel.log
+**/tunnel.err
+.git/
+.gitignore
+.github/
+docs/
