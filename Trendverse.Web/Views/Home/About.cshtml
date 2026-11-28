@@ -40,7 +40,7 @@
                     <ol class="tv-muted" style="line-height:1.85;">
                         <li><code class="tv-mono">GoogleTrendsService</code> parses the Google Trends RSS feed and extracts real traffic buckets and rank order.</li>
                         <li><code class="tv-mono">RssFeedService</code> parses a dependency-free RSS/RDF/Atom reader across dozens of feeds in parallel.</li>
-                        <li><code class="tv-mono">GdeltService</code> opportunistically adds global news signals when the public endpoint is reachable.</li>
+                        <li><code class="tv-mono">GdeltService</code> queries the free GDELT DOC 2.0 API with the current Google Trends terms to surface related global wire stories, and is skipped (and reported as unavailable) when the rate-limited public endpoint does not answer.</li>
                         <li><code class="tv-mono">TrendingService</code> deduplicates, classifies into 18 categories and caches the snapshot in memory.</li>
                         <li><code class="tv-mono">TrendingRefreshService</code> keeps the snapshot warm every few minutes in the background.</li>
                     </ol>

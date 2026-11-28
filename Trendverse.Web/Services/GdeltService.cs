@@ -19,8 +19,9 @@ public interface IGdeltService
 
 /// <summary>
 /// Optional secondary live source built on the free GDELT DOC 2.0 API.
-/// The public endpoint is aggressively rate-limited, so every failure is swallowed
-/// by the aggregator and simply reduces the number of live results.
+/// The public endpoint is aggressively rate-limited, so failures are expected and are
+/// handled by the aggregator (<see cref="TrendingService"/>), which records the source
+/// as unavailable and continues with the remaining live sources.
 /// </summary>
 public sealed class GdeltService : IGdeltService
 {
@@ -65,12 +66,18 @@ public sealed class GdeltService : IGdeltService
                 var image = article.TryGetProperty("socialimage", out var si) ? si.GetString() : null;
                 var seen = article.TryGetProperty("seendate", out var sd) ? sd.GetString() : null;
 
-                DateTimeOffset published = DateTimeOffset.TryParse(
-                    seen, System.Globalization.CultureInfo.InvariantCulture,
+                // GDELT reports "seendate" as 20261128T093000Z.
+                var published = DateTimeOffset.TryParseExact(
+                    seen, "yyyyMMdd'T'HHmmss'Z'", System.Globalization.CultureInfo.InvariantCulture,
                     System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal,
-                    out var parsed)
-                    ? parsed
-                    : DateTimeOffset.UtcNow;
+                    out var exact)
+                    ? exact
+                    : DateTimeOffset.TryParse(
+                        seen, System.Globalization.CultureInfo.InvariantCulture,
+                        System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal,
+                        out var parsed)
+                        ? parsed
+                        : DateTimeOffset.UtcNow;
 
                 results.Add(new GdeltArticle(title.Trim(), url2.Trim(), domain, published, language, image));
             }
@@ -79,8 +86,8 @@ public sealed class GdeltService : IGdeltService
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
-            _logger.LogDebug(ex, "GDELT query failed; continuing with other live sources.");
-            return Array.Empty<GdeltArticle>();
+            _logger.LogWarning(ex, "GDELT query failed; the aggregator will report the source as unavailable.");
+            throw;
         }
     }
 }

@@ -17,12 +17,15 @@ public class TrendingServiceTests
         IReadOnlyDictionary<string, IReadOnlyList<FeedItem>> rssItemsByCategory,
         IReadOnlyList<TrendEntry> trendEntries,
         IReadOnlyList<TrendingTopic> sampleTopics,
-        bool rssThrows = false)
+        bool rssThrows = false,
+        IReadOnlyList<GdeltArticle>? gdeltArticles = null,
+        bool gdeltThrows = false)
     {
         var cache = new MemoryCache(new MemoryCacheOptions());
         return new TrendingService(
             new FakeRssFeedService(rssItemsByCategory, rssThrows),
             new FakeGoogleTrendsService(trendEntries),
+            new FakeGdeltService(gdeltArticles ?? Array.Empty<GdeltArticle>(), gdeltThrows),
             new FakeSampleDataProvider(sampleTopics),
             new FakeCategoryCountProvider(),
             cache,
@@ -204,6 +207,54 @@ public class TrendingServiceTests
     }
 
     [Fact]
+    public async Task GetSnapshot_IncludesGdeltArticlesWithoutPopularitySignals()
+    {
+        var service = CreateService(
+            rssItemsByCategory: ByCategory(),
+            trendEntries:
+            [
+                new TrendEntry("Trending term", "200+", 1, Now, null, null, "Example", null)
+            ],
+            sampleTopics: [],
+            gdeltArticles:
+            [
+                new GdeltArticle("Global wire story", "https://wire.example.com/a", "wire.example.com", Now, "English", null)
+            ]);
+
+        var snapshot = await service.GetSnapshotAsync();
+
+        Assert.Contains("GDELT", snapshot.LiveSources);
+        var gdeltTopic = Assert.Single(snapshot.Topics, t => t.Origin == "GDELT");
+        Assert.Equal("Global wire story", gdeltTopic.Title);
+        Assert.Equal("wire.example.com", gdeltTopic.Source);
+        // GDELT publishes no popularity figures, so none may be invented.
+        Assert.False(gdeltTopic.HasPopularitySignal);
+        Assert.Null(gdeltTopic.Traffic);
+        Assert.Null(gdeltTopic.Rank);
+    }
+
+    [Fact]
+    public async Task GetSnapshot_RecordsGdeltFailureWithoutBreakingOtherSources()
+    {
+        var service = CreateService(
+            rssItemsByCategory: ByCategory(
+                ("technology", new[] { new FeedItem("Rss story", "https://example.com/a", null, Now, "Example", null) })),
+            trendEntries:
+            [
+                new TrendEntry("Trending term", "200+", 1, Now, null, null, "Example", null)
+            ],
+            sampleTopics: [],
+            gdeltThrows: true);
+
+        var snapshot = await service.GetSnapshotAsync();
+
+        Assert.True(snapshot.IsLive);
+        Assert.Contains("GDELT", snapshot.FailedSources);
+        Assert.Contains("Google Trends", snapshot.LiveSources);
+        Assert.Equal(2, snapshot.Topics.Count);
+    }
+
+    [Fact]
     public async Task GetById_ReturnsNullForUnknownIds()
     {
         var service = CreateService(rssItemsByCategory: ByCategory(), trendEntries: [], sampleTopics: []);
@@ -240,6 +291,25 @@ public class TrendingServiceTests
 
         public Task<IReadOnlyList<TrendEntry>> GetTrendingAsync(string geo = "IN", CancellationToken ct = default)
             => Task.FromResult(_entries);
+    }
+
+    private sealed class FakeGdeltService : IGdeltService
+    {
+        private readonly IReadOnlyList<GdeltArticle> _articles;
+        private readonly bool _throws;
+
+        public FakeGdeltService(IReadOnlyList<GdeltArticle> articles, bool throws)
+        {
+            _articles = articles;
+            _throws = throws;
+        }
+
+        public Task<IReadOnlyList<GdeltArticle>> SearchAsync(string query, int maxRecords = 20, CancellationToken ct = default)
+        {
+            if (_throws) throw new HttpRequestException("gdelt unavailable");
+
+            return Task.FromResult(_articles);
+        }
     }
 
     private sealed class FakeSampleDataProvider : ISampleDataProvider

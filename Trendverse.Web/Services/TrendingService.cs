@@ -16,6 +16,7 @@ public sealed class TrendingService : ITrendingService
 
     private readonly IRssFeedService _rss;
     private readonly IGoogleTrendsService _trends;
+    private readonly IGdeltService _gdelt;
     private readonly ISampleDataProvider _samples;
     private readonly ICategoryCountProvider _categoryCounts;
     private readonly IMemoryCache _cache;
@@ -26,6 +27,7 @@ public sealed class TrendingService : ITrendingService
     public TrendingService(
         IRssFeedService rss,
         IGoogleTrendsService trends,
+        IGdeltService gdelt,
         ISampleDataProvider samples,
         ICategoryCountProvider categoryCounts,
         IMemoryCache cache,
@@ -33,6 +35,7 @@ public sealed class TrendingService : ITrendingService
     {
         _rss = rss;
         _trends = trends;
+        _gdelt = gdelt;
         _samples = samples;
         _categoryCounts = categoryCounts;
         _cache = cache;
@@ -156,6 +159,68 @@ public sealed class TrendingService : ITrendingService
                     IsLive = true
                 });
             }
+        }
+
+        // --- GDELT (optional secondary source; free public API but aggressively rate limited) ---
+        try
+        {
+            var trendTerms = liveTopics
+                .Where(t => t.Origin == "Google Trends")
+                .Select(t => t.Title)
+                .Take(5)
+                .ToList();
+
+            if (trendTerms.Count > 0)
+            {
+                var query = "(" + string.Join(" OR ", trendTerms.Select(t => $"\"{t}\"")) + ")";
+                var gdeltArticles = await _gdelt.SearchAsync(query, 25, ct).ConfigureAwait(false);
+
+                if (gdeltArticles.Count > 0)
+                {
+                    liveSources.Add("GDELT");
+
+                    foreach (var article in gdeltArticles)
+                    {
+                        var categorySlug = CategoryCatalog.GuessCategory(article.Title, article.Domain);
+
+                        var topic = new TrendingTopic
+                        {
+                            Id = BuildId("gdelt", article.Url),
+                            Title = article.Title,
+                            Description = null,
+                            Source = article.Domain,
+                            Url = article.Url,
+                            Category = CategoryCatalog.NameFor(categorySlug),
+                            CategorySlug = categorySlug,
+                            PublishedAt = article.PublishedAt,
+                            ImageUrl = article.ImageUrl,
+                            // GDELT publishes no popularity figures, so no rank or traffic is attached.
+                            Origin = "GDELT",
+                            IsLive = true
+                        };
+
+                        liveTopics.Add(topic);
+                        liveArticles.Add(new NewsArticle
+                        {
+                            Id = topic.Id,
+                            Title = topic.Title,
+                            Description = topic.Description,
+                            Source = topic.Source,
+                            Url = topic.Url,
+                            Category = topic.Category,
+                            CategorySlug = topic.CategorySlug,
+                            PublishedAt = topic.PublishedAt,
+                            ImageUrl = topic.ImageUrl,
+                            IsLive = true
+                        });
+                    }
+                }
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or System.Text.Json.JsonException)
+        {
+            _logger.LogWarning(ex, "GDELT source unavailable.");
+            failedSources.Add("GDELT");
         }
 
         var isLive = liveTopics.Count > 0;

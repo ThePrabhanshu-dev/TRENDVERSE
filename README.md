@@ -108,7 +108,7 @@ TRENDVERSE/
    │  ├─ TrendingService.cs    # aggregation, dedupe, cache, search, related topics
    │  ├─ RssFeedService.cs     # dependency-free RSS / RDF / Atom parser
    │  ├─ GoogleTrendsService.cs# ht:approx_traffic + rank parsing
-   │  ├─ GdeltService.cs       # optional source, fails gracefully
+   │  ├─ GdeltService.cs       # optional source (GDELT DOC 2.0), fails gracefully
    │  ├─ NewsService.cs
    │  ├─ SampleDataProvider.cs # offline fallback (clearly marked as sample)
    │  ├─ TrendingRefreshService.cs # background auto-refresh
@@ -230,7 +230,7 @@ curl "http://localhost:5210/api/trending/top?count=5"
 | `hasPopularitySignal` | `true` only when the publisher supplied a rank / search-volume signal. |
 | `rank` | Position published by the source (currently Google Trends). `null` when unknown. |
 | `traffic` | Approximate search volume exactly as published by the source (e.g. `2000+`). |
-| `origin` | `GoogleTrends`, `Rss`, `Gdelt` or `Sample`. |
+| `origin` | `Google Trends`, `RSS`, `GDELT` or `Sample`. |
 
 ---
 
@@ -242,8 +242,11 @@ TRENDVERSE only uses **free and publicly accessible** sources:
 - **29 publisher RSS/Atom feeds** – BBC, The Guardian, TechCrunch, The Verge, Ars Technica, NASA,
   The Hindu, NDTV, ESPNcricinfo, The Indian Express, Business Standard, Hindustan Times, Mint,
   Polygon, IGN, Wired, Scientific American, Healthline, AutoCar, etc.
-- **GDELT DOC 2.0 API** – optional; rate-limited by the public endpoint, so failures are logged
-  and the source is skipped without breaking the page.
+- **GDELT DOC 2.0 API** – optional; queried with the current Google Trends terms to surface
+  related global wire stories. The public endpoint is aggressively rate-limited, so a failed
+  request is logged, the source is reported as unavailable in `failedSources`, and the page
+  continues with the remaining live sources. GDELT publishes no popularity figures, so items
+  from this source never show a rank or search-volume badge.
 
 > **No fabricated numbers.** TRENDVERSE never invents search volumes, rankings, percentages or
 > popularity scores. A trend badge is rendered **only** when the upstream source published that
