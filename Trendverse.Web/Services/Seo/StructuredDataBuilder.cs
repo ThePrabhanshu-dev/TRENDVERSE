@@ -111,14 +111,21 @@ public static class StructuredDataBuilder
 
         foreach (var (itemName, path, image) in items ?? Enumerable.Empty<(string, string, string?)>())
         {
-            list.Add(new Dictionary<string, object?>
+            var entry = new Dictionary<string, object?>
             {
                 ["@type"] = "ListItem",
                 ["position"] = position++,
                 ["name"] = itemName,
-                ["url"] = SeoUrlBuilder.Absolute(siteUrl, path),
-                ["image"] = string.IsNullOrWhiteSpace(image) ? null : image
-            });
+                ["url"] = SeoUrlBuilder.Absolute(siteUrl, path)
+            };
+
+            // A null "image" is not valid schema.org, so the key is omitted instead.
+            if (!string.IsNullOrWhiteSpace(image))
+            {
+                entry["image"] = image;
+            }
+
+            list.Add(entry);
         }
 
         var payload = new Dictionary<string, object?>
@@ -166,9 +173,14 @@ public static class StructuredDataBuilder
                     ["url"] = SeoUrlBuilder.Absolute(siteUrl, "/img/logo.png")
                 }
             },
-            ["image"] = string.IsNullOrWhiteSpace(image) ? null : new[] { image },
             ["isAccessibleForFree"] = true
         };
+
+        // A null "image" is not valid schema.org, so the key is omitted instead.
+        if (!string.IsNullOrWhiteSpace(image))
+        {
+            payload["image"] = new[] { image };
+        }
 
         return Serialize(payload);
     }
@@ -196,4 +208,19 @@ public static class StructuredDataBuilder
 
     /// <summary>Serialises a payload to compact JSON-LD.</summary>
     public static string Serialize(object payload) => JsonSerializer.Serialize(payload, Options);
+
+    /// <summary>
+    /// Wraps a JSON-LD payload in a complete <c>&lt;script type="application/ld+json"&gt;</c> element.
+    /// </summary>
+    /// <remarks>
+    /// The element is emitted as raw markup rather than as Razor markup so that the MIME type keeps the
+    /// literal "+" instead of being HTML-encoded to "&amp;#x2B;", which some crawlers and validators read
+    /// verbatim. Any "</script" sequence inside the payload is defused so the JSON cannot break out of
+    /// the script block.
+    /// </remarks>
+    public static string ScriptTag(string jsonLd)
+    {
+        var safe = (jsonLd ?? string.Empty).Replace("</", "<\\/");
+        return $"<script type=\"application/ld+json\">{safe}</script>";
+    }
 }

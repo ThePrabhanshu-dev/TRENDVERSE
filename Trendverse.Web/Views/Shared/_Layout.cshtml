@@ -53,12 +53,15 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    @* Structured data (schema.org JSON-LD) - the site-wide graph plus any page-specific block. *@
-    <script type="application/ld+json">@Html.Raw(Trendverse.Web.Services.Seo.StructuredDataBuilder.WebSite(siteUrl))</script>
-    <script type="application/ld+json">@Html.Raw(Trendverse.Web.Services.Seo.StructuredDataBuilder.Organization(siteUrl))</script>
+    @* Structured data (schema.org JSON-LD) - the site-wide graph plus any page-specific block.
+       The whole <script> element is emitted raw so the MIME type keeps a literal '+'. *@
+    @Html.Raw(Trendverse.Web.Services.Seo.StructuredDataBuilder.ScriptTag(
+        Trendverse.Web.Services.Seo.StructuredDataBuilder.WebSite(siteUrl)))
+    @Html.Raw(Trendverse.Web.Services.Seo.StructuredDataBuilder.ScriptTag(
+        Trendverse.Web.Services.Seo.StructuredDataBuilder.Organization(siteUrl)))
     @foreach (var jsonLd in extraJsonLd)
     {
-        <script type="application/ld+json">@Html.Raw(jsonLd)</script>
+        @Html.Raw(Trendverse.Web.Services.Seo.StructuredDataBuilder.ScriptTag(jsonLd))
     }
 </head>
 <body>

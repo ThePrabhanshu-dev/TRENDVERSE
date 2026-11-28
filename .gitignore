@@ -87,3 +87,6 @@ porttest.log
 *.db
 *.db-shm
 *.db-wal
+
+## Local publish output
+publish/

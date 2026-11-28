@@ -295,6 +295,55 @@ public class StructuredDataBuilderTests
         Assert.Equal("NewsArticle", document.RootElement.GetProperty("@type").GetString());
         Assert.True(document.RootElement.GetProperty("isAccessibleForFree").GetBoolean());
     }
+
+    [Fact]
+    public void ItemList_OmitsTheImageKeyWhenThereIsNoImage()
+    {
+        var json = StructuredDataBuilder.ItemList("https://trendverse.app", "Trending", new[]
+        {
+            ("First topic", "/topic/one", (string?)null)
+        });
+
+        using var document = JsonDocument.Parse(json);
+
+        var item = document.RootElement.GetProperty("itemListElement")[0];
+
+        Assert.False(item.TryGetProperty("image", out _));
+    }
+
+    [Fact]
+    public void NewsArticle_OmitsTheImageKeyWhenThereIsNoImage()
+    {
+        var json = StructuredDataBuilder.NewsArticle(
+            "https://trendverse.app",
+            "Headline",
+            "Description",
+            "Source",
+            "/topic/one",
+            DateTimeOffset.UtcNow);
+
+        using var document = JsonDocument.Parse(json);
+
+        Assert.False(document.RootElement.TryGetProperty("image", out _));
+    }
+
+    [Fact]
+    public void ScriptTag_KeepsTheJsonLdMimeTypeReadable()
+    {
+        var tag = StructuredDataBuilder.ScriptTag("{\"@type\":\"WebSite\"}");
+
+        Assert.StartsWith("<script type=\"application/ld+json\">", tag, StringComparison.Ordinal);
+        Assert.EndsWith("</script>", tag, StringComparison.Ordinal);
+        Assert.DoesNotContain("&#x2B;", tag, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void ScriptTag_NeutralisesAClosingScriptSequence()
+    {
+        var tag = StructuredDataBuilder.ScriptTag("{\"name\":\"</script>\"}");
+
+        Assert.DoesNotContain("</script>", tag.Substring(0, tag.Length - "</script>".Length), StringComparison.OrdinalIgnoreCase);
+    }
 }
 
 public class SeoRedirectMiddlewareTests
