@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Trendverse.Web.Models.ViewModels;
 using Trendverse.Web.Services;
+using Trendverse.Web.Services.Seo;
 
 namespace Trendverse.Web.Controllers;
 
@@ -10,14 +11,17 @@ public sealed class SearchController : Controller
 
     private readonly ITrendingService _trending;
     private readonly ICategoryCountProvider _categories;
+    private readonly ISeoService _seo;
 
-    public SearchController(ITrendingService trending, ICategoryCountProvider categories)
+    public SearchController(ITrendingService trending, ICategoryCountProvider categories, ISeoService seo)
     {
         _trending = trending;
         _categories = categories;
+        _seo = seo;
     }
 
     [HttpGet]
+    [Route("/search")]
     public async Task<IActionResult> Index(string? query, string? category, string? sort, CancellationToken ct)
     {
         var normalizedQuery = (query ?? string.Empty).Trim();
@@ -34,6 +38,19 @@ public sealed class SearchController : Controller
             : $"Search results for \"{normalizedQuery}\"";
 
         ViewData["MetaDescription"] = "Search live trending topics across every TRENDVERSE category.";
+
+        // Result pages are thin, query-specific and can explode combinatorially
+        // (/search?query=x&category=y&sort=z). Keep them crawlable so the engines can
+        // see the noindex directive, but do not let them compete in the index.
+        ViewData["Robots"] = SeoMetadata.NoIndexFollow;
+        ViewData["JsonLd"] = new[]
+        {
+            StructuredDataBuilder.CollectionPage(
+                _seo.SiteUrl,
+                string.IsNullOrEmpty(normalizedQuery) ? "Search trending topics" : $"Search results for \"{normalizedQuery}\"",
+                "Search live trending topics across every TRENDVERSE category.",
+                "/search")
+        };
 
         return View(new SearchViewModel
         {

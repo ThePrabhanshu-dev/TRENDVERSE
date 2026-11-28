@@ -1,4 +1,4 @@
-@model Trendverse.Web.Models.ViewModels.TopicDetailsViewModel
+﻿@model Trendverse.Web.Models.ViewModels.TopicDetailsViewModel
 @{
     var topic = Model.Topic!;
 }
@@ -6,8 +6,8 @@
 <section class="pt-4">
     <div class="container">
         <div class="tv-breadcrumb">
-            <a href="/">Home</a> / <a href="/Trending">Trending</a> /
-            <a href="/Category?slug=@topic.CategorySlug">@topic.Category</a>
+            <a href="/">Home</a> / <a href="/trending">Trending</a> /
+            <a href="/category/@topic.CategorySlug">@topic.Category</a>
         </div>
 
         <article class="tv-detail-hero tv-reveal">
@@ -46,10 +46,10 @@
                 </a>
                 <button class="tv-btn" type="button" data-share
                         data-share-title="@topic.Title"
-                        data-share-url="@Context.Request.Scheme://@Context.Request.Host/Trending/Details/@topic.Id">
+                        data-share-url="@Context.Request.Scheme://@Context.Request.Host/topic/@topic.Id">
                     <i class="bi bi-share"></i> Share
                 </button>
-                <a class="tv-btn" href="/Search?query=@Uri.EscapeDataString(topic.Title.Split(' ')[0])">
+                <a class="tv-btn" href="/search?query=@Uri.EscapeDataString(topic.Title.Split(' ')[0])">
                     <i class="bi bi-search"></i> Find similar
                 </a>
             </div>
@@ -63,7 +63,7 @@
 
             <span hidden data-topic-id="@topic.Id"
                   data-topic-title="@topic.Title"
-                  data-topic-url="/Trending/Details/@topic.Id"
+                  data-topic-url="/topic/@topic.Id"
                   data-topic-source="@topic.Source"></span>
         </article>
     </div>
@@ -81,7 +81,7 @@
                         <div class="tv-empty__icon"><i class="bi bi-diagram-3"></i></div>
                         <h3>No related topics yet</h3>
                         <p>This topic is still new to the current snapshot. Browse the trending feed for more.</p>
-                        <a class="tv-btn tv-btn--primary" href="/Trending">Browse trending</a>
+                        <a class="tv-btn tv-btn--primary" href="/trending">Browse trending</a>
                     </div>
                 }
                 else

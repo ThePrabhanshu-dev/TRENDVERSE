@@ -1,4 +1,4 @@
-@model IReadOnlyList<Trendverse.Web.Models.CategoryInfo>
+﻿@model IReadOnlyList<Trendverse.Web.Models.CategoryInfo>
 @{
     ViewData["Title"] = "All Categories";
     ViewData["MetaDescription"] = "Browse all TRENDVERSE trending categories — from artificial intelligence and cricket to business, science and social media.";
@@ -18,7 +18,7 @@
             @foreach (var category in Model)
             {
                 <div class="col-12 col-sm-6 col-lg-4 col-xl-3 tv-reveal">
-                    <a class="tv-cat h-100" href="/Category?slug=@category.Slug" style="--cat-gradient:@category.Gradient">
+                    <a class="tv-cat h-100" href="/category/@category.Slug" style="--cat-gradient:@category.Gradient">
                         <span class="tv-cat__icon"><i class="bi @category.Icon"></i></span>
                         <span class="tv-cat__name">@category.Name</span>
                         <span class="tv-cat__desc">@category.Description</span>

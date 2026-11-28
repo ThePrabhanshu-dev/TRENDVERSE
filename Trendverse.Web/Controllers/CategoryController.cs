@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Trendverse.Web.Models.ViewModels;
 using Trendverse.Web.Services;
+using Trendverse.Web.Services.Seo;
 
 namespace Trendverse.Web.Controllers;
 
@@ -8,14 +9,37 @@ public sealed class CategoryController : Controller
 {
     private readonly ITrendingService _trending;
     private readonly ICategoryCountProvider _categories;
+    private readonly ISeoService _seo;
 
-    public CategoryController(ITrendingService trending, ICategoryCountProvider categories)
+    public CategoryController(ITrendingService trending, ICategoryCountProvider categories, ISeoService seo)
     {
         _trending = trending;
         _categories = categories;
+        _seo = seo;
     }
 
     [HttpGet]
+    [Route("/categories")]
+    public IActionResult All()
+    {
+        ViewData["Title"] = "Trending Categories";
+        ViewData["MetaDescription"] =
+            "Browse all TRENDVERSE trending categories — AI, technology, India news, world news, business, entertainment, sports, cricket, gaming, education, science, health, automobile, startups, government and jobs, and social media.";
+        ViewData["JsonLd"] = new[]
+        {
+            StructuredDataBuilder.CollectionPage(
+                _seo.SiteUrl,
+                "Trending Categories",
+                "Every trending category tracked by TRENDVERSE.",
+                "/categories"),
+            StructuredDataBuilder.BreadcrumbList(_seo.SiteUrl, ("Categories", "/categories"))
+        };
+
+        return View("All", _categories.GetCategories().ToList());
+    }
+
+    [HttpGet]
+    [Route("/category/{slug?}")]
     public async Task<IActionResult> Index(string? slug, CancellationToken ct)
     {
         var category = CategoryCatalog.Find(slug);
@@ -46,6 +70,22 @@ public sealed class CategoryController : Controller
 
         ViewData["Title"] = category.Name;
         ViewData["MetaDescription"] = category.Description;
+        ViewData["JsonLd"] = new[]
+        {
+            StructuredDataBuilder.CollectionPage(
+                _seo.SiteUrl,
+                category.Name,
+                category.Description,
+                $"/category/{category.Slug}"),
+            StructuredDataBuilder.ItemList(
+                _seo.SiteUrl,
+                $"Trending in {category.Name}",
+                topics.Select(t => (t.Title, $"/topic/{t.Id}", (string?)null))),
+            StructuredDataBuilder.BreadcrumbList(
+                _seo.SiteUrl,
+                ("Categories", "/categories"),
+                (category.Name, $"/category/{category.Slug}"))
+        };
 
         return View(new CategoryViewModel
         {

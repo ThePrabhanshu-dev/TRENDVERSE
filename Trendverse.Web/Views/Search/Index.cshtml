@@ -3,7 +3,7 @@
 <section class="tv-page-head">
     <div class="container">
         <div class="tv-breadcrumb">
-            <a href="/">Home</a> / <a href="/Search">Search</a>
+            <a href="/">Home</a> / <a href="/search">Search</a>
             @if (!string.IsNullOrEmpty(Model.Category))
             {
                 <span>/ @Model.Categories.FirstOrDefault(c => c.Slug == Model.Category)?.Name</span>
@@ -34,7 +34,7 @@
                 <div class="tv-glass p-4 position-sticky" style="top:calc(var(--tv-header-h) + 20px);">
                     <h2 class="tv-section-title mb-3" style="font-size:1.15rem;">Filters</h2>
 
-                    <form method="get" action="/Search">
+                    <form method="get" action="/search">
                         <input type="hidden" name="query" value="@Model.Query" />
 
                         <label class="form-label tv-faint" for="categoryFilter" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.1em;">Category</label>
@@ -53,7 +53,7 @@
                         </select>
 
                         <button class="tv-btn tv-btn--primary w-100" type="submit"><i class="bi bi-funnel"></i> Apply</button>
-                        <a class="tv-btn w-100 mt-2" href="/Search"><i class="bi bi-arrow-counterclockwise"></i> Reset</a>
+                        <a class="tv-btn w-100 mt-2" href="/search"><i class="bi bi-arrow-counterclockwise"></i> Reset</a>
                     </form>
 
                     <hr class="my-4" style="border-color:var(--tv-border);" />
@@ -87,8 +87,8 @@
                             Try fewer or broader keywords, or switch to a different category.
                         </p>
                         <div class="d-flex flex-wrap gap-2 justify-content-center">
-                            <a class="tv-btn tv-btn--primary" href="/Search">Clear search</a>
-                            <a class="tv-btn" href="/Trending">Browse trending</a>
+                            <a class="tv-btn tv-btn--primary" href="/search">Clear search</a>
+                            <a class="tv-btn" href="/trending">Browse trending</a>
                         </div>
                     </div>
                 }

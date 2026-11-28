@@ -1,4 +1,4 @@
-@model Trendverse.Web.Models.ViewModels.SearchViewModel
+﻿@model Trendverse.Web.Models.ViewModels.SearchViewModel
 
 <section class="tv-page-head">
     <div class="container">
@@ -24,7 +24,7 @@
 
 <section class="pb-5">
     <div class="container">
-        <form class="tv-search mb-4" method="get" action="/Search" role="search" data-search-form>
+        <form class="tv-search mb-4" method="get" action="/search" role="search" data-search-form>
             <i class="bi bi-search tv-search__icon" aria-hidden="true"></i>
             <label class="visually-hidden" for="trendingSearch">Search trending topics</label>
             <input id="trendingSearch" type="search" name="query" value="@Model.Query" placeholder="Search trending topics…" autocomplete="off" />
@@ -33,11 +33,11 @@
         </form>
 
         <div class="tv-filters">
-            <a class="tv-filter @(string.IsNullOrEmpty(Model.Category) ? "is-active" : "")" href="/Trending">All categories</a>
+            <a class="tv-filter @(string.IsNullOrEmpty(Model.Category) ? "is-active" : "")" href="/trending">All categories</a>
             @foreach (var category in Model.Categories)
             {
                 <a class="tv-filter @(Model.Category == category.Slug ? "is-active" : "")"
-                   href="/Category?slug=@category.Slug">@category.Name</a>
+                   href="/category/@category.Slug">@category.Name</a>
             }
         </div>
 
@@ -47,7 +47,7 @@
                 <div class="tv-empty__icon"><i class="bi bi-inboxes"></i></div>
                 <h3>Nothing trending right now</h3>
                 <p>The feed came back empty. Give it a few minutes and refresh — live sources update automatically.</p>
-                <a class="tv-btn tv-btn--primary" href="/Trending">Reload trending</a>
+                <a class="tv-btn tv-btn--primary" href="/trending">Reload trending</a>
             </div>
         }
         else

@@ -73,8 +73,22 @@
 
     var path = window.location.pathname.toLowerCase();
     $$('.tv-nav__link').forEach(function (a) {
-      const href = (a.getAttribute('href') || '').toLowerCase();
-      if (href && href !== '/' && path.indexOf(href) === 0) a.classList.add('is-active');
+      // A link can declare extra path prefixes it should stay active for,
+      // e.g. the "Categories" entry also owns /category/{slug} pages.
+      const prefixes = (a.getAttribute('data-nav-prefixes') || '')
+        .split(',')
+        .map(function (p) { return p.trim().toLowerCase(); })
+        .filter(Boolean);
+      const candidates = [(a.getAttribute('href') || '').toLowerCase()].concat(prefixes);
+
+      for (let i = 0; i < candidates.length; i++) {
+        const href = candidates[i];
+        if (!href || href === '/') continue;
+        if (path === href || path.indexOf(href + '/') === 0 || path.indexOf(href) === 0) {
+          a.classList.add('is-active');
+          break;
+        }
+      }
     });
   }
 

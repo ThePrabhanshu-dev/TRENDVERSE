@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Trendverse.Web.Models;
 using Trendverse.Web.Models.ViewModels;
 using Trendverse.Web.Services;
+using Trendverse.Web.Services.Seo;
 
 namespace Trendverse.Web.Controllers;
 
@@ -9,13 +10,17 @@ public sealed class HomeController : Controller
 {
     private readonly ITrendingService _trending;
     private readonly ICategoryCountProvider _categories;
+    private readonly ISeoService _seo;
 
-    public HomeController(ITrendingService trending, ICategoryCountProvider categories)
+    public HomeController(ITrendingService trending, ICategoryCountProvider categories, ISeoService seo)
     {
         _trending = trending;
         _categories = categories;
+        _seo = seo;
     }
 
+    [HttpGet]
+    [Route("/")]
     public async Task<IActionResult> Index(CancellationToken ct)
     {
         var snapshot = await _trending.GetSnapshotAsync(ct);
@@ -38,13 +43,38 @@ public sealed class HomeController : Controller
             ViewData["StatusMessage"] = snapshot.Message;
         }
 
+        ViewData["Title"] = "TRENDVERSE — What's Trending Right Now";
+        ViewData["MetaDescription"] =
+            "TRENDVERSE discovers what's trending around you — live topics, stories and categories aggregated from free public sources.";
+        ViewData["JsonLd"] = new[]
+        {
+            StructuredDataBuilder.ItemList(
+                _seo.SiteUrl,
+                "Trending topics on TRENDVERSE",
+                viewModel.TrendingNow.Select(t => (t.Title, $"/topic/{t.Id}", (string?)null)))
+        };
+
         return View(viewModel);
     }
 
     [HttpGet]
+    [Route("/about")]
     public IActionResult About()
     {
         ViewData["Title"] = "About TRENDVERSE";
+        ViewData["MetaDescription"] =
+            "TRENDVERSE is a 3D trending topics discovery experience built on ASP.NET Core MVC and Web API on .NET 10, aggregating free public live sources.";
+        return View();
+    }
+
+    [HttpGet]
+    [Route("/privacy")]
+    public IActionResult Privacy()
+    {
+        ViewData["Title"] = "Privacy Policy";
+        ViewData["MetaDescription"] =
+            "How TRENDVERSE handles data: no accounts, no tracking cookies, no personal data collection. The site only aggregates publicly available feeds.";
+
         return View();
     }
 

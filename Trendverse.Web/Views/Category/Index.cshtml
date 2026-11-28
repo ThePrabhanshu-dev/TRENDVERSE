@@ -1,8 +1,8 @@
-@model Trendverse.Web.Models.ViewModels.CategoryViewModel
+﻿@model Trendverse.Web.Models.ViewModels.CategoryViewModel
 
 <section class="tv-page-head">
     <div class="container">
-        <div class="tv-breadcrumb"><a href="/">Home</a> / <a href="/Category">Categories</a> / @Model.Category.Name</div>
+        <div class="tv-breadcrumb"><a href="/">Home</a> / <a href="/categories">Categories</a> / @Model.Category.Name</div>
         <div class="d-flex flex-wrap align-items-center gap-3">
             <span class="tv-cat__icon" style="--cat-gradient:@Model.Category.Gradient;margin-bottom:0;">
                 <i class="bi @Model.Category.Icon"></i>
@@ -31,10 +31,10 @@
 <section class="pb-5">
     <div class="container">
         <div class="tv-filters">
-            <a class="tv-filter" href="/Category">All categories</a>
+            <a class="tv-filter" href="/categories">All categories</a>
             @foreach (var category in Model.Categories)
             {
-                <a class="tv-filter @(category.Slug == Model.Category.Slug ? "is-active" : "")" href="/Category?slug=@category.Slug">@category.Name</a>
+                <a class="tv-filter @(category.Slug == Model.Category.Slug ? "is-active" : "")" href="/category/@category.Slug">@category.Name</a>
             }
         </div>
 
@@ -44,7 +44,7 @@
                 <div class="tv-empty__icon"><i class="bi bi-inboxes"></i></div>
                 <h3>No topics in this category yet</h3>
                 <p>Nothing has surfaced here in the current snapshot. Live sources update every few minutes — check back soon.</p>
-                <a class="tv-btn tv-btn--primary" href="/Trending">Browse all trending</a>
+                <a class="tv-btn tv-btn--primary" href="/trending">Browse all trending</a>
             </div>
         }
         else

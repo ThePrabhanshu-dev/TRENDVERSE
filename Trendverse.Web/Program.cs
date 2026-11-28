@@ -1,5 +1,7 @@
 using System.Net.Http.Headers;
+using Trendverse.Web.Filters;
 using Trendverse.Web.Services;
+using Trendverse.Web.Services.Seo;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,7 +19,19 @@ if (!string.IsNullOrWhiteSpace(platformPort)
 // ---------------------------------------------------------------------------
 // Services
 // ---------------------------------------------------------------------------
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    // Global SEO filter: every rendered page gets a canonical URL, an Open Graph URL
+    // and a robots directive. Controllers may override any of them via ViewData.
+    options.Filters.Add<SeoActionFilter>();
+});
+
+builder.Services.AddHttpContextAccessor();
+
+// SEO layer. SiteUrl stays empty by default so canonical URLs follow the incoming host
+// (correct on localhost, in preview deployments and behind a reverse proxy).
+builder.Services.Configure<SeoOptions>(builder.Configuration.GetSection("Seo"));
+builder.Services.AddSingleton<ISeoService, SeoService>();
 
 builder.Services.AddMemoryCache(options =>
 {
@@ -115,6 +129,11 @@ app.UseStaticFiles(new StaticFileOptions
     }
 });
 
+// Canonical URL enforcement: legacy, mixed-case and slug-query URLs are permanently
+// redirected to their single, lowercase SEO equivalent (e.g. /Category?slug=cricket
+// becomes /category/cricket). Runs after the static files so assets are served as-is.
+app.UseMiddleware<SeoRedirectMiddleware>();
+
 // Render the branded 404 page for any unmatched page request (API paths are excluded so
 // that JSON consumers keep receiving a plain 404). Registered before routing so the
 // re-executed request is matched against the /404 route.
@@ -141,7 +160,6 @@ app.UseAuthorization();
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
-
 // ---------------------------------------------------------------------------
 // Public Web API
 // ---------------------------------------------------------------------------
@@ -216,5 +234,17 @@ app.MapGet("/api/news/latest", async (INewsService news, int? count, Cancellatio
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok", application = "TRENDVERSE", utc = DateTimeOffset.UtcNow }))
     .AllowAnonymous()
     .WithName("Health");
+
+// ---------------------------------------------------------------------------
+// SEO endpoints
+// ---------------------------------------------------------------------------
+app.MapGet("/robots.txt", (ISeoService seo) => Results.Text(seo.BuildRobotsTxt(), "text/plain; charset=utf-8"))
+    .AllowAnonymous()
+    .WithName("RobotsTxt");
+
+app.MapGet("/sitemap.xml", async (ISeoService seo, CancellationToken ct) =>
+    Results.Text(await seo.BuildSitemapXmlAsync(ct), "application/xml; charset=utf-8"))
+    .AllowAnonymous()
+    .WithName("SitemapXml");
 
 app.Run();

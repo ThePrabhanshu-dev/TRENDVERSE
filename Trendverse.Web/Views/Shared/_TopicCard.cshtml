@@ -1,4 +1,4 @@
-@model Trendverse.Web.Models.TrendingTopic
+﻿@model Trendverse.Web.Models.TrendingTopic
 
 <article class="tv-glass tv-glass--hover tv-card h-100" data-search-item
          data-search-text="@(Model.Title + " " + (Model.Description ?? "") + " " + Model.Source + " " + Model.Category)">
@@ -6,7 +6,7 @@
 
     @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
     {
-        <img class="tv-card__thumb" src="@Model.ImageUrl" alt="" loading="lazy" decoding="async" />
+        <img class="tv-card__thumb" src="@Model.ImageUrl" alt="@Model.Title" loading="lazy" decoding="async" />
     }
 
     <div class="tv-card__top">
@@ -24,7 +24,7 @@
         }
     </div>
 
-    <a class="tv-card__title" href="/Trending/Details/@Model.Id">@Model.Title</a>
+    <a class="tv-card__title" href="/topic/@Model.Id">@Model.Title</a>
 
     @if (!string.IsNullOrWhiteSpace(Model.Description))
     {

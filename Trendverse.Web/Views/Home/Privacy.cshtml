@@ -1,6 +1,79 @@
 ﻿@{
     ViewData["Title"] = "Privacy Policy";
 }
-<h1>@ViewData["Title"]</h1>
+<div class="container py-5">
+    <div class="tv-hero__eyebrow">Legal</div>
+    <h1 class="display-6 fw-bold mb-3">Privacy Policy</h1>
+    <p class="lead tv-faint mb-5">
+        Last updated: @DateTime.UtcNow.ToString("MMMM yyyy")
+    </p>
 
-<p>Use this page to detail your site's privacy policy.</p>
+    <div class="tv-card p-4 p-lg-5">
+        <p class="mb-4">
+            TRENDVERSE is a public, read-only trending topics dashboard. This policy explains what the
+            site does — and, just as importantly, what it deliberately does not do.
+        </p>
+
+        <h2 class="h5 mt-4 mb-2">What we collect</h2>
+        <ul class="mb-3">
+            <li><strong>No accounts.</strong> TRENDVERSE has no sign-up, no login and no user profiles.</li>
+            <li><strong>No personal data.</strong> We do not ask for, receive or store names, email addresses,
+                phone numbers or any other information that identifies you.</li>
+            <li><strong>No cookies for tracking.</strong> The site sets no analytics, advertising or
+                cross-site tracking cookies. There is no cookie banner because there is nothing to consent to.</li>
+            <li><strong>No selling or sharing of data.</strong> We do not sell, rent or share information with
+                advertisers or data brokers, because we never collect it in the first place.</li>
+        </ul>
+
+        <h2 class="h5 mt-4 mb-2">What the site does fetch</h2>
+        <p class="mb-3">
+            To build the trending list, the server requests headlines from free public feeds and public
+            trend sources. Those requests originate from our servers, not from your browser, so your IP
+            address is never handed to the third-party publishers we read from.
+        </p>
+        <p class="mb-3">
+            When you open a topic page, the &ldquo;Read the source&rdquo; link takes you to the original publisher.
+            That publisher has its own privacy policy and may set its own cookies &mdash; we have no control
+            over what happens once you leave TRENDVERSE.
+        </p>
+
+        <h2 class="h5 mt-4 mb-2">Server logs</h2>
+        <p class="mb-3">
+            Like any web server, the hosting platform records request logs (such as the requested path,
+            timestamp and response status) for the purpose of operating, securing and debugging the site.
+            These logs are retained only for as long as needed for that purpose and are not used to build
+            a profile of any individual visitor.
+        </p>
+
+        <h2 class="h5 mt-4 mb-2">Third-party assets</h2>
+        <p class="mb-3">
+            Stylesheets, fonts and icons are served from the site&rsquo;s own domain. No external analytics,
+            advertising or social-media scripts are embedded, so no third party receives a beacon when
+            you browse the site.
+        </p>
+
+        <h2 class="h5 mt-4 mb-2">Children</h2>
+        <p class="mb-3">
+            TRENDVERSE is not directed at children and collects no information from anyone, including
+            children.
+        </p>
+
+        <h2 class="h5 mt-4 mb-2">Changes to this policy</h2>
+        <p class="mb-3">
+            If the way the site handles data ever changes, this page will be updated. The &ldquo;last updated&rdquo;
+            date at the top of the page always reflects the current version.
+        </p>
+
+        <h2 class="h5 mt-4 mb-2">Contact</h2>
+        <p class="mb-0">
+            Questions about this policy can be raised as an issue on the project&rsquo;s
+            <a href="https://github.com/ThePrabhanshu-dev/TRENDVERSE" target="_blank" rel="noopener noreferrer">GitHub repository</a>.
+        </p>
+    </div>
+
+    <div class="mt-4">
+        <a class="tv-btn" href="/about"><i class="bi bi-arrow-left"></i> About TRENDVERSE</a>
+        <a class="tv-btn tv-btn--primary" href="/">Back to trending</a>
+    </div>
+</div>
+
