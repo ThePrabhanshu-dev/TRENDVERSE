@@ -1,36 +1,3 @@
-## 🔎 SEO
-
-Search-engine optimisation is built into the app, not bolted on:
-
-- **Clean, pretty URLs** for every page — `/`, `/trending`, `/categories`,
-  `/category/{slug}`, `/topic/{id}`, `/search?query=`, `/about`, `/privacy`.
-  Legacy routes (`/Category?slug=…`, `/Trending/Details/{id}`) **301** to the
-  canonical URL via `SeoRedirectMiddleware`, with tracking parameters stripped.
-- **Per-page metadata** injected by the global `SeoActionFilter`:
-  unique `<title>` (≤ 65 chars, brand never duplicated), `<meta description>`
-  (≤ 158 chars), `<link rel="canonical">`, `<meta name="robots">` and a
-  `googlebot` directive.
-- **Index control** — `index, follow` on content pages; `noindex, follow` on
-  4xx pages and on pages with meaningful query strings (search results and
-  filtered listings), so thin/duplicate URLs never dilute the index.
-- **Open Graph & Twitter cards** on every page, with a branded
-  `1200×630` `og-cover.png`, image dimensions and alt text.
-- **JSON-LD structured data** (schema.org): `WebSite` + `SearchAction`,
-  `Organization`, `CollectionPage`, `ItemList`, `BreadcrumbList` and
-  `NewsArticle` for topic detail pages.
-- **`/robots.txt`** — allows crawling, explicitly allows `/search`, disallows
-  `/api/`, sets `Crawl-delay` and advertises the sitemap.
-- **`/sitemap.xml`** — auto-generated XML sitemap covering the core pages,
-  all 18 category pages and up to 150 topic pages, refreshed as data changes.
-- **Proxy-aware absolute URLs** — canonical, OG, JSON-LD and sitemap URLs honour
-  `X-Forwarded-Proto` / `X-Forwarded-Host`, so they are correct behind a CDN or
-  reverse proxy. Set `Seo:SiteUrl` in `appsettings.json` to pin the production host.
-- **Branded 404** — custom error page that keeps the originally requested URL as
-  its canonical, so soft-404s are avoided.
-- **Accessible, indexable content** — semantic headings, descriptive `alt` text
-  on thumbnails, and a single `<h1>` per page.
-
----
 <div align="center">
 
 # 🌌 TRENDVERSE
@@ -40,13 +7,46 @@ Search-engine optimisation is built into the app, not bolted on:
 *Explore the topics, ideas and stories shaping the world.*
 
 [![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
-[![ASP.NET Core MVC](https://img.shields.io/badge/ASP.NET%20Core-MVC-5C2D91?logo=dotnet&logoColor=white)](https://learn.microsoft.com/aspnet/core/mvc)
+[![ASP.NET Core MVC](https://img.shields.io/badge/ASP.NET%20Core%20MVC-5C2D91?logo=dotnet&logoColor=white)](https://learn.microsoft.com/aspnet/core/mvc)
 [![Bootstrap 5](https://img.shields.io/badge/Bootstrap-5-7952B3?logo=bootstrap&logoColor=white)](https://getbootstrap.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-00C853.svg)](LICENSE)
+[![Live demo](https://img.shields.io/badge/Live%20demo-online-00C853)](https://realistic-danny-revelation-hobbies.trycloudflare.com)
 
 A premium, futuristic **3D trending-topics discovery** web application built with ASP.NET Core MVC + Web API on **.NET 10**, Bootstrap 5 and dependency-free JavaScript. TRENDVERSE aggregates **real, live trending topics** from free public sources (Google Trends RSS and 29+ publisher RSS/Atom feeds), classifies them into 18 curated categories, and presents them through a glossy glassmorphism / 3D-transform interface with a full REST API.
 
 </div>
+
+---
+
+## 📑 Table of Contents
+
+- [Live demo](#-live-demo)
+- [Screenshots](#-screenshots)
+- [Features](#-features)
+- [Tech stack](#-tech-stack)
+- [Quick start](#-quick-start)
+- [Configuration](#-configuration)
+- [Project structure](#-project-structure)
+- [API reference](#-api-reference)
+- [SEO](#-seo)
+- [Data sources & data honesty](#-data-sources--data-honesty)
+- [Security & performance](#-security--performance)
+- [Testing](#-testing)
+- [Deployment](#-deployment)
+- [Contact](#-contact)
+- [License & credits](#-license--credits)
+
+---
+
+## 🌐 Live demo
+
+The site is running publicly through a Cloudflare quick tunnel:
+
+**➜ [https://realistic-danny-revelation-hobbies.trycloudflare.com](https://realistic-danny-revelation-hobbies.trycloudflare.com)**
+
+> The quick-tunnel URL is temporary — it changes whenever the tunnel is restarted. For a permanent
+> address deploy the app with the [Render Blueprint](#one-click-free-deploy-render-blueprint) or
+> point a named Cloudflare tunnel at your own domain.
 
 ---
 
@@ -84,6 +84,17 @@ A premium, futuristic **3D trending-topics discovery** web application built wit
 - Sort by **latest** or **popularity** — popularity ordering only reorders items that actually have a popularity signal.
 - Clear-search button, search spinner and a designed no-results empty state.
 
+### Pages
+- **Home** — hero, trending now, top 10, most popular, latest stories and the full category grid.
+- **Trending explorer** — every live topic, filterable and sortable.
+- **Category pages** — one per category plus an all-categories index.
+- **Search** — server-side keyword + category search.
+- **Topic details** — full story card, related topics and share actions.
+- **About** — what TRENDVERSE is, how it works and the data-honesty rules.
+- **Privacy Policy** — plain-language explanation of what the site does and does not collect.
+- **Contact Us** — direct phone, e-mail, WhatsApp and GitHub details for the creator, backed by
+  `Person` structured data for search engines.
+
 ### UI / UX
 - Premium dark theme by default with a full **light mode** toggle (persisted in `localStorage`).
 - Glassmorphism cards, 3D hover lifts, pointer-tracking shine, scroll-reveal animations, animated ambient background.
@@ -116,7 +127,85 @@ A premium, futuristic **3D trending-topics discovery** web application built wit
 
 ---
 
-## 📂 Project Structure
+## 🚀 Quick start
+
+### Prerequisites
+
+- **.NET 10 SDK** (or a newer SDK that can target `net10.0`)
+- Visual Studio 2022 (17.12+) with the **ASP.NET and web development** workload — *or* the .NET CLI
+- A modern browser (Edge / Chrome / Firefox / Safari)
+
+### Run from the CLI
+
+```bash
+git clone https://github.com/ThePrabhanshu-dev/TRENDVERSE.git
+cd TRENDVERSE
+dotnet restore
+dotnet build
+dotnet run --project Trendverse.Web --urls http://localhost:5210
+```
+
+Open <http://localhost:5210>.
+
+### Run in Visual Studio 2022
+
+1. Clone the repository and open `TRENDVERSE.sln`.
+2. Right-click **Trendverse.Web** → **Set as Startup Project**.
+3. Press **Ctrl+F5** (or the ▶ green button) to run without debugging.
+
+To pin a fixed port, edit `Trendverse.Web/Properties/launchSettings.json` or pass `--urls`
+as shown above.
+
+### Publish a self-contained build
+
+```bash
+dotnet publish Trendverse.Web -c Release -o ./publish
+./publish/Trendverse.Web
+```
+
+---
+
+## ⚙️ Configuration
+
+All settings live in `Trendverse.Web/appsettings.json`.
+
+### Contact details (Contact Us page)
+
+The `/contact` page is fully configuration driven — edit the `Contact` section, no code change needed:
+
+```json
+"Contact": {
+  "OwnerName": "Prabhanshu Shukla",
+  "Role": "Full-Stack Developer & DevOps Engineer",
+  "Email": "prabhanshukla333@gmail.com",
+  "Phone": "+91 6394831599",
+  "WhatsApp": "916394831599",
+  "Location": "India",
+  "Availability": "Open to freelance projects, collaborations and full-time roles.",
+  "GitHubProfileUrl": "https://github.com/ThePrabhanshu-dev",
+  "GitHubRepoUrl": "https://github.com/ThePrabhanshu-dev/TRENDVERSE",
+  "LinkedInUrl": ""
+}
+```
+
+Empty values are simply hidden from the page (for example `LinkedInUrl` is currently blank, so no
+LinkedIn card is rendered).
+
+### SEO host
+
+```json
+"Seo": {
+  "SiteUrl": ""
+}
+```
+
+Leave it empty on localhost and preview deployments — canonical, Open Graph, JSON-LD and sitemap
+URLs then follow the incoming host and `X-Forwarded-*` headers. Pin it to your production host
+(e.g. `"https://trendverse.onrender.com"`) once the site is deployed.
+
+---
+
+## 📂 Project structure
 
 ```
 TRENDVERSE/
@@ -124,15 +213,18 @@ TRENDVERSE/
 ├─ .gitignore
 ├─ LICENSE
 ├─ README.md
+├─ Dockerfile
+├─ render.yaml
 ├─ docs/screenshots/          # README imagery
 └─ Trendverse.Web/
    ├─ Program.cs              # DI, security headers, CSP, minimal API endpoints
-   ├─ appsettings.json
+   ├─ appsettings.json        # Seo + Contact configuration
    ├─ Controllers/
    │  ├─ HomeController.cs
    │  ├─ TrendingController.cs
    │  ├─ CategoryController.cs
    │  ├─ SearchController.cs
+   │  ├─ ContactController.cs      # /contact - the Contact Us page
    │  └─ Api/TrendverseApiController.cs
    ├─ Filters/
    │  ├─ SeoActionFilter.cs      # per-page <title>/description/canonical/OG
@@ -155,6 +247,7 @@ TRENDVERSE/
    │  │  ├─ TrendingRefreshService.cs # background auto-refresh
    │  │  ├─ ImageUrlPolicy.cs     # blocks non-HTTPS / malformed thumbnails (CSP safe)
    │  │  ├─ CategoryCatalog.cs    # 18 categories + keyword classifier
+   │  │  ├─ ContactOptions.cs     # contact details bound from configuration
    │  │  ├─ VisitorCounter.cs     # in-memory visitors / page views / online-now stats
    │  │  └─ VisitorIdentity.cs    # anonymous SHA-256 visitor id (no raw IP stored)
    │  ├─ Feeds/
@@ -165,107 +258,17 @@ TRENDVERSE/
    │  └─ Seo/                    # SEO metadata, sitemap, structured data
    ├─ Data/sample-topics.json  # offline fallback entries
    ├─ Views/
-   │  ├─ Home/ Index, About
+   │  ├─ Home/ Index, About, Privacy
    │  ├─ Trending/ Index, Details
    │  ├─ Category/ Index, All
    │  ├─ Search/ Index
+   │  ├─ Contact/ Index          # the Contact Us page
    │  └─ Shared/ _Layout, _TopicCard, Error
    └─ wwwroot/
       ├─ css/site.css          # complete design system (dark + light)
       ├─ js/site.js            # theme, nav, search, filters, reveal, share, toast
       └─ lib/                  # local Bootstrap assets (no build step required)
 ```
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- **.NET 10 SDK** (or a newer SDK that can target `net10.0`)
-- Visual Studio 2022 (17.12+) with the **ASP.NET and web development** workload — *or* the .NET CLI
-- A modern browser (Edge / Chrome / Firefox / Safari)
-
-### Run in Visual Studio 2022
-
-1. Clone the repository:
-
-   ```bash
-   git clone https://github.com/thePrabhanshu-dev/TRENDVERSE.git
-   ```
-
-2. Open the solution:
-
-   ```bash
-   cd TRENDVERSE
-   ```
-
-   Double-click `TRENDVERSE.sln` (or `dotnet restore && dotnet build` first).
-
-3. In Visual Studio, right-click **Trendverse.Web** → **Set as Startup Project**.
-
-4. Press **Ctrl+F5** (or the ▶ green button) to run without debugging. The browser opens at
-   `https://localhost:7xxx` / `http://localhost:5xxx`.
-
-5. To use a fixed port, edit `Trendverse.Web/Properties/launchSettings.json`, or run:
-   `dotnet run --project Trendverse.Web --urls http://localhost:5210`
-
-### Run from the CLI
-
-```bash
-git clone https://github.com/thePrabhanshu-dev/TRENDVERSE.git
-cd TRENDVERSE
-dotnet restore
-dotnet build
-dotnet run --project Trendverse.Web
-```
-
-Then open the URL printed in the console (default `http://localhost:5000`).
-
-### Publish a self-contained build
-
-```bash
-dotnet publish Trendverse.Web -c Release -o ./publish
-./publish/Trendverse.Web.exe
-```
-
----
-
-## ☁️ Deployment
-
-TRENDVERSE is a standard ASP.NET Core app with **no database**, so it deploys to any
-host that runs .NET 10. The app honours the `PORT` environment variable used by
-Render, Railway, Fly.io, Azure App Service and Heroku.
-
-### One-click free deploy (Render Blueprint)
-
-1. Sign in at [render.com](https://render.com) with GitHub.
-2. **New → Blueprint** → select `ThePrabhanshu-dev/TRENDVERSE`.
-3. Render reads [`render.yaml`](render.yaml) and deploys automatically.
-
-You get a public URL like `https://trendverse.onrender.com`.
-
-### Docker
-
-```bash
-docker build -t trendverse .
-docker run -p 8080:8080 trendverse
-```
-
-The [Dockerfile](Dockerfile) is a multi-stage build that publishes the app and runs it
-as a non-root user with a `/api/health` health check.
-
-### Any other .NET host
-
-```bash
-dotnet publish Trendverse.Web -c Release -o ./publish
-./publish/Trendverse.Web     # set PORT=8080 in the host dashboard
-```
-
-### GitHub Actions CI
-
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) restores, builds and runs the
-full test suite on every push and pull request to `main`.
 
 ---
 
@@ -322,6 +325,40 @@ curl "http://localhost:5210/api/trending/top?count=5"
 
 ---
 
+## 🔎 SEO
+
+Search-engine optimisation is built into the app, not bolted on:
+
+- **Clean, pretty URLs** for every page — `/`, `/trending`, `/categories`,
+  `/category/{slug}`, `/topic/{id}`, `/search?query=`, `/about`, `/contact`, `/privacy`.
+  Legacy routes (`/Category?slug=…`, `/Trending/Details/{id}`) **301** to the
+  canonical URL via `SeoRedirectMiddleware`, with tracking parameters stripped.
+- **Per-page metadata** injected by the global `SeoActionFilter`:
+  unique `<title>` (≤ 65 chars, brand never duplicated), `<meta description>`
+  (≤ 158 chars), `<link rel="canonical">`, `<meta name="robots">` and a
+  `googlebot` directive.
+- **Index control** — `index, follow` on content pages; `noindex, follow` on
+  4xx pages and on pages with meaningful query strings (search results and
+  filtered listings), so thin/duplicate URLs never dilute the index.
+- **Open Graph & Twitter cards** on every page, with a branded
+  `1200×630` `og-cover.png`, image dimensions and alt text.
+- **JSON-LD structured data** (schema.org): `WebSite` + `SearchAction`,
+  `Organization`, `CollectionPage`, `ItemList`, `BreadcrumbList`, `NewsArticle`
+  and `Person` (the site owner, on `/contact`).
+- **`/robots.txt`** — allows crawling, explicitly allows `/search`, disallows
+  `/api/`, sets `Crawl-delay` and advertises the sitemap.
+- **`/sitemap.xml`** — auto-generated XML sitemap covering the core pages,
+  all 18 category pages and up to 150 topic pages, refreshed as data changes.
+- **Proxy-aware absolute URLs** — canonical, OG, JSON-LD and sitemap URLs honour
+  `X-Forwarded-Proto` / `X-Forwarded-Host`, so they are correct behind a CDN or
+  reverse proxy. Set `Seo:SiteUrl` in `appsettings.json` to pin the production host.
+- **Branded 404** — custom error page that keeps the originally requested URL as
+  its canonical, so soft-404s are avoided.
+- **Accessible, indexable content** — semantic headings, descriptive `alt` text
+  on thumbnails, and a single `<h1>` per page.
+
+---
+
 ## 📡 Data Sources & Data Honesty
 
 TRENDVERSE only uses **free and publicly accessible** sources:
@@ -355,6 +392,8 @@ whose entries are labelled `SAMPLE` and link to internal category pages.
   so the app has no runtime CDN dependency and works fully offline.
 - Razor auto-encodes all output; user input is validated and length-limited (search ≤ 120 chars).
 - **No secrets, API keys or connection strings** are required or stored in the repository.
+- **No database and no personal data** — contact details are published by the owner on the
+  Contact Us page; visitors are never tracked with cookies or stored records.
 - `IMemoryCache` + a shared background refresh means each source is fetched at most once per cycle.
 - `async`/`await` throughout, parallel source fetching with `Task.WhenAll`.
 - `loading="lazy"` on images, `defer` on scripts, CSS custom properties instead of a CSS framework
@@ -365,32 +404,88 @@ whose entries are labelled `SAMPLE` and link to internal category pages.
 
 ## 🧪 Testing & Verification
 
-The build is warning-free and every route was exercised against a running instance:
-
 ```bash
 dotnet build            # 0 warnings, 0 errors
+dotnet test             # 248 tests covering feeds, SEO, controllers, middleware and services
 dotnet run --project Trendverse.Web
 ```
 
 Verified behaviour includes: all MVC pages returning `200` (and `404` for unknown topics/categories),
-all seven API endpoints returning valid JSON, live vs. sample badges rendering correctly, category
-filtering, keyword search, both sort orders, the empty-state path and the background refresh cycle.
+all eight API endpoints returning valid JSON, live vs. sample badges rendering correctly, category
+filtering, keyword search, both sort orders, the empty-state path, the Contact Us page and the
+background refresh cycle.
 
 ---
 
-## 📄 License
+## ☁️ Deployment
+
+TRENDVERSE is a standard ASP.NET Core app with **no database**, so it deploys to any
+host that runs .NET 10. The app honours the `PORT` environment variable used by
+Render, Railway, Fly.io, Azure App Service and Heroku.
+
+### One-click free deploy (Render Blueprint)
+
+1. Sign in at [render.com](https://render.com) with GitHub.
+2. **New → Blueprint** → select `ThePrabhanshu-dev/TRENDVERSE`.
+3. Render reads [`render.yaml`](render.yaml) and deploys automatically.
+
+You get a public URL like `https://trendverse.onrender.com`.
+
+### Docker
+
+```bash
+docker build -t trendverse .
+docker run -p 8080:8080 trendverse
+```
+
+The [Dockerfile](Dockerfile) is a multi-stage build that publishes the app and runs it
+as a non-root user with a `/api/health` health check.
+
+### Quick public tunnel (Cloudflare)
+
+```bash
+cloudflared tunnel --url http://localhost:5210
+```
+
+This prints a temporary `https://<random>.trycloudflare.com` URL — handy for sharing the
+site instantly while keeping it on your own machine.
+
+### Any other .NET host
+
+```bash
+dotnet publish Trendverse.Web -c Release -o ./publish
+./publish/Trendverse.Web     # set PORT=8080 in the host dashboard
+```
+
+### GitHub Actions CI
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) restores, builds and runs the
+full test suite on every push and pull request to `main`.
+
+---
+
+## 📬 Contact
+
+Questions, ideas, bug reports or collaboration requests are all welcome.
+
+| | |
+|---|---|
+| **Name** | Prabhanshu Shukla |
+| **Role** | Full-Stack Developer & DevOps Engineer |
+| **E-mail** | [prabhanshukla333@gmail.com](mailto:prabhanshukla333@gmail.com) |
+| **Phone** | [+91 6394831599](tel:+916394831599) |
+| **WhatsApp** | [+91 6394831599](https://wa.me/916394831599) |
+| **Location** | India (IST, UTC+5:30) |
+| **GitHub** | [@ThePrabhanshu-dev](https://github.com/ThePrabhanshu-dev) |
+| **Repository** | [ThePrabhanshu-dev/TRENDVERSE](https://github.com/ThePrabhanshu-dev/TRENDVERSE) |
+
+The same details are published on the site at [`/contact`](https://realistic-danny-revelation-hobbies.trycloudflare.com/contact).
+
+---
+
+## 📄 License & Credits
 
 Released under the [MIT License](LICENSE).
-
----
-
-## 👤 Author
-
-**Prabhanshu Shukla** — [@thePrabhanshu-dev](https://github.com/thePrabhanshu-dev)
-
----
-
-## 🙏 Credits
 
 - [ASP.NET Core](https://learn.microsoft.com/aspnet/core) · [.NET 10](https://dotnet.microsoft.com/)
 - [Bootstrap 5](https://getbootstrap.com/) & [Bootstrap Icons](https://icons.getbootstrap.com/)

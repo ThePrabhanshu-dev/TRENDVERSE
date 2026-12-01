@@ -90,3 +90,7 @@ porttest.log
 
 ## Local publish output
 publish/
+
+## Locally downloaded tooling binaries
+tools/cloudflared.exe
+tools/cloudflared

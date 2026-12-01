@@ -1,0 +1,210 @@
+@model Trendverse.Web.Services.Core.ContactOptions
+@{
+    var whatsappDigits = string.IsNullOrWhiteSpace(Model.WhatsApp)
+        ? string.Empty
+        : new string(Model.WhatsApp.Where(char.IsDigit).ToArray());
+    var whatsappUrl = string.IsNullOrEmpty(whatsappDigits)
+        ? null
+        : $"https://wa.me/{whatsappDigits}";
+    var emailHref = string.IsNullOrWhiteSpace(Model.Email)
+        ? null
+        : $"mailto:{Model.Email}?subject=Hello%20TRENDVERSE";
+    var phoneHref = string.IsNullOrWhiteSpace(Model.Phone)
+        ? null
+        : $"tel:{new string(Model.Phone.Where(c => char.IsDigit(c) || c == '+').ToArray())}";
+}
+
+<section class="tv-page-head">
+    <div class="container">
+        <div class="tv-breadcrumb"><a href="/">Home</a> / Contact</div>
+        <h1 class="tv-display tv-section-title mb-2">Contact Us</h1>
+        <p class="tv-section-sub mb-0">Questions, ideas, bug reports or a collaboration? Reach out directly.</p>
+    </div>
+</section>
+
+<section class="pb-5">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-12 col-lg-8">
+                <div class="tv-glass p-4 p-lg-5 tv-reveal">
+                    <div class="d-flex align-items-center gap-3 mb-4">
+                        @if (!string.IsNullOrWhiteSpace(Model.GitHubProfileUrl))
+                        {
+                            <img src="https://github.com/ThePrabhanshu-dev.png?size=160" alt="@Model.OwnerName" width="72" height="72"
+                                 class="rounded-circle border" style="border-color:var(--tv-accent) !important;" loading="lazy" />
+                        }
+                        <div>
+                            <h2 class="tv-section-title mb-1" style="font-size:1.5rem;">@Model.OwnerName</h2>
+                            @if (!string.IsNullOrWhiteSpace(Model.Role))
+                            {
+                                <p class="tv-muted mb-0">@Model.Role</p>
+                            }
+                        </div>
+                    </div>
+
+                    <p class="tv-muted">
+                        I built TRENDVERSE to make live trending data fast, honest and easy to explore. Whether you
+                        have a feature request, spotted a bug, want to talk about a project or simply want to say
+                        hello, the fastest way to reach me is e-mail or GitHub.
+                    </p>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.Availability))
+                    {
+                        <p class="tv-muted mb-0">
+                            <i class="bi bi-circle-fill text-success me-1" style="font-size:.55rem;vertical-align:middle;"></i>
+                            @Model.Availability
+                        </p>
+                    }
+                </div>
+
+                <div class="tv-glass p-4 p-lg-5 tv-reveal mt-4">
+                    <h3 class="tv-section-title mb-4" style="font-size:1.25rem;">Get in touch</h3>
+
+                    <div class="row g-4">
+                        @if (!string.IsNullOrWhiteSpace(Model.Email))
+                        {
+                            <div class="col-12 col-md-6">
+                                <div class="d-flex align-items-start gap-3">
+                                    <span class="tv-icon-btn" aria-hidden="true"><i class="bi bi-envelope-fill"></i></span>
+                                    <div>
+                                        <h4 class="tv-section-title mb-1" style="font-size:1rem;">E-mail</h4>
+                                        <a href="@emailHref" class="tv-mono" style="word-break:break-all;">@Model.Email</a>
+                                        <p class="tv-faint mb-0" style="font-size:.85rem;">Best for detailed enquiries and collaborations.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(Model.Phone))
+                        {
+                            <div class="col-12 col-md-6">
+                                <div class="d-flex align-items-start gap-3">
+                                    <span class="tv-icon-btn" aria-hidden="true"><i class="bi bi-telephone-fill"></i></span>
+                                    <div>
+                                        <h4 class="tv-section-title mb-1" style="font-size:1rem;">Phone</h4>
+                                        <a href="@phoneHref" class="tv-mono">@Model.Phone</a>
+                                        <p class="tv-faint mb-0" style="font-size:.85rem;">Available between 10:00 and 19:00 IST.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrEmpty(whatsappUrl))
+                        {
+                            <div class="col-12 col-md-6">
+                                <div class="d-flex align-items-start gap-3">
+                                    <span class="tv-icon-btn" aria-hidden="true"><i class="bi bi-whatsapp"></i></span>
+                                    <div>
+                                        <h4 class="tv-section-title mb-1" style="font-size:1rem;">WhatsApp</h4>
+                                        <a href="@whatsappUrl" target="_blank" rel="noopener noreferrer" class="tv-mono">@Model.WhatsApp</a>
+                                        <p class="tv-faint mb-0" style="font-size:.85rem;">Quick messages welcome.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(Model.GitHubProfileUrl))
+                        {
+                            <div class="col-12 col-md-6">
+                                <div class="d-flex align-items-start gap-3">
+                                    <span class="tv-icon-btn" aria-hidden="true"><i class="bi bi-github"></i></span>
+                                    <div>
+                                        <h4 class="tv-section-title mb-1" style="font-size:1rem;">GitHub</h4>
+                                        <a href="@Model.GitHubProfileUrl" target="_blank" rel="noopener noreferrer" class="tv-mono">@Model.GitHubProfileUrl</a>
+                                        <p class="tv-faint mb-0" style="font-size:.85rem;">Follow, star and report issues here.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(Model.Location))
+                        {
+                            <div class="col-12 col-md-6">
+                                <div class="d-flex align-items-start gap-3">
+                                    <span class="tv-icon-btn" aria-hidden="true"><i class="bi bi-geo-alt-fill"></i></span>
+                                    <div>
+                                        <h4 class="tv-section-title mb-1" style="font-size:1rem;">Location</h4>
+                                        <span class="tv-mono">@Model.Location</span>
+                                        <p class="tv-faint mb-0" style="font-size:.85rem;">Remote friendly &mdash; IST (UTC+5:30).</p>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(Model.LinkedInUrl))
+                        {
+                            <div class="col-12 col-md-6">
+                                <div class="d-flex align-items-start gap-3">
+                                    <span class="tv-icon-btn" aria-hidden="true"><i class="bi bi-linkedin"></i></span>
+                                    <div>
+                                        <h4 class="tv-section-title mb-1" style="font-size:1rem;">LinkedIn</h4>
+                                        <a href="@Model.LinkedInUrl" target="_blank" rel="noopener noreferrer" class="tv-mono">@Model.LinkedInUrl</a>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        @if (!string.IsNullOrWhiteSpace(emailHref))
+                        {
+                            <a class="tv-btn tv-btn--primary" href="@emailHref">
+                                <i class="bi bi-envelope"></i> Send an e-mail
+                            </a>
+                        }
+                        @if (!string.IsNullOrEmpty(whatsappUrl))
+                        {
+                            <a class="tv-btn" href="@whatsappUrl" target="_blank" rel="noopener noreferrer">
+                                <i class="bi bi-whatsapp"></i> WhatsApp
+                            </a>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(Model.GitHubRepoUrl))
+                        {
+                            <a class="tv-btn" href="@Model.GitHubRepoUrl" target="_blank" rel="noopener noreferrer">
+                                <i class="bi bi-github"></i> Source code
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-4">
+                <div class="tv-glass p-4 tv-reveal mb-4">
+                    <h3 class="tv-section-title mb-3" style="font-size:1.25rem;">Report an issue</h3>
+                    <p class="tv-muted" style="font-size:.92rem;">
+                        Found a bug or want a new feature? Open an issue on the repository &mdash; it is the
+                        fastest route to a fix or a reply.
+                    </p>
+                    @if (!string.IsNullOrWhiteSpace(Model.GitHubRepoUrl))
+                    {
+                        <a class="tv-btn tv-btn--primary w-100 justify-content-center" href="@(Model.GitHubRepoUrl + "/issues")" target="_blank" rel="noopener noreferrer">
+                            <i class="bi bi-bug"></i> Open an issue
+                        </a>
+                    }
+                </div>
+
+                <div class="tv-glass p-4 tv-reveal mb-4">
+                    <h3 class="tv-section-title mb-3" style="font-size:1.25rem;">Contribute</h3>
+                    <p class="tv-muted" style="font-size:.92rem;">
+                        TRENDVERSE is open source and MIT licensed. Issues, ideas and pull requests are all welcome.
+                    </p>
+                    <ul class="tv-muted mb-0" style="line-height:1.9;font-size:.92rem;">
+                        <li><i class="bi bi-check2-circle me-2"></i>Clone and star the repository</li>
+                        <li><i class="bi bi-check2-circle me-2"></i>Read the <a href="/about">About</a> and <a href="/privacy">Privacy</a> pages</li>
+                        <li><i class="bi bi-check2-circle me-2"></i>Explore the <a href="/api/trending" target="_blank" rel="noopener">public API</a></li>
+                    </ul>
+                </div>
+
+                <div class="tv-glass p-4 tv-reveal">
+                    <h3 class="tv-section-title mb-3" style="font-size:1.25rem;">Other pages</h3>
+                    <ul class="tv-muted mb-0" style="line-height:2;">
+                        <li><a href="/about">About TRENDVERSE</a></li>
+                        <li><a href="/privacy">Privacy Policy</a></li>
+                        <li><a href="/trending">Trending Now</a></li>
+                        <li><a href="/categories">All Categories</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

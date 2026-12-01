@@ -68,6 +68,9 @@ builder.Services.AddHttpContextAccessor();
 // SEO layer. SiteUrl stays empty by default so canonical URLs follow the incoming host
 // (correct on localhost, in preview deployments and behind a reverse proxy).
 builder.Services.Configure<SeoOptions>(builder.Configuration.GetSection("Seo"));
+
+// Contact details shown on the Contact Us page.
+builder.Services.Configure<ContactOptions>(builder.Configuration.GetSection("Contact"));
 builder.Services.AddSingleton<ISeoService, SeoService>();
 
 builder.Services.AddMemoryCache(options =>

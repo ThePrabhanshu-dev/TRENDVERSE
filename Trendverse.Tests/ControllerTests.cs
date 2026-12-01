@@ -181,6 +181,65 @@ public class HomeControllerTests
     }
 }
 
+public class ContactControllerTests
+{
+    private static ContactController Create(ContactOptions? contact = null) =>
+        new ContactController(
+            Microsoft.Extensions.Options.Options.Create(contact ?? new ContactOptions
+            {
+                OwnerName = "Prabhanshu Shukla",
+                Role = "Full-Stack Developer",
+                Email = "prabhanshukla333@gmail.com",
+                Phone = "+91 6394831599",
+                WhatsApp = "916394831599",
+                Location = "India",
+                GitHubProfileUrl = "https://github.com/ThePrabhanshu-dev",
+                GitHubRepoUrl = "https://github.com/ThePrabhanshu-dev/TRENDVERSE"
+            }),
+            TestSeo.Create())
+            .WithHttpContext();
+
+    [Fact]
+    public void Index_PassesTheConfiguredContactDetailsToTheView()
+    {
+        var controller = Create();
+
+        var result = controller.Index() as ViewResult;
+
+        Assert.NotNull(result);
+        var model = Assert.IsType<ContactOptions>(result!.Model);
+        Assert.Equal("Prabhanshu Shukla", model.OwnerName);
+        Assert.Equal("prabhanshukla333@gmail.com", model.Email);
+        Assert.Equal("+91 6394831599", model.Phone);
+        Assert.Equal("https://github.com/ThePrabhanshu-dev", model.GitHubProfileUrl);
+    }
+
+    [Fact]
+    public void Index_SetsThePageTitleAndDescription()
+    {
+        var controller = Create();
+
+        controller.Index();
+
+        Assert.Equal("Contact", controller.ViewData["Title"]);
+        Assert.False(string.IsNullOrWhiteSpace((string?)controller.ViewData["MetaDescription"]));
+    }
+
+    [Fact]
+    public void Index_EmitsPersonStructuredDataWithTheContactChannels()
+    {
+        var controller = Create();
+
+        controller.Index();
+
+        var jsonLd = Assert.IsType<string[]>(controller.ViewData["JsonLd"]);
+        Assert.Single(jsonLd);
+        Assert.Contains("\"Person\"", jsonLd[0], StringComparison.Ordinal);
+        Assert.Contains("prabhanshukla333@gmail.com", jsonLd[0], StringComparison.Ordinal);
+        Assert.Contains("91 6394831599", jsonLd[0], StringComparison.Ordinal);
+    }
+}
+
 public class CategoryControllerTests
 {
     private static CategoryController Create(StubTrendingService trending) =>

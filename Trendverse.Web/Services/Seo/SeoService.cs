@@ -108,7 +108,8 @@ public sealed class SeoService : ISeoService
             new("/", Priority: 1.0, ChangeFrequency: "hourly"),
             new("/trending", Priority: 0.9, ChangeFrequency: "hourly"),
             new("/categories", Priority: 0.8, ChangeFrequency: "weekly"),
-            new("/about", Priority: 0.4, ChangeFrequency: "monthly")
+            new("/about", Priority: 0.4, ChangeFrequency: "monthly"),
+            new("/contact", Priority: 0.4, ChangeFrequency: "monthly")
         };
 
         foreach (var category in CategoryCatalog.All)

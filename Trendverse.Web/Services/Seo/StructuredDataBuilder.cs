@@ -185,6 +185,33 @@ public static class StructuredDataBuilder
         return Serialize(payload);
     }
 
+    /// <summary>Person markup for the site owner, used on the Contact Us page.</summary>
+    public static string Person(string siteUrl, string name, string? jobTitle = null, string? email = null,
+        string? telephone = null, string? sameAs = null)
+    {
+        var payload = new Dictionary<string, object?>
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = "Person",
+            ["name"] = name,
+            ["url"] = SeoUrlBuilder.Absolute(siteUrl, "/contact")
+        };
+
+        if (!string.IsNullOrWhiteSpace(jobTitle))
+            payload["jobTitle"] = jobTitle;
+
+        if (!string.IsNullOrWhiteSpace(email))
+            payload["email"] = email;
+
+        if (!string.IsNullOrWhiteSpace(telephone))
+            payload["telephone"] = telephone;
+
+        if (!string.IsNullOrWhiteSpace(sameAs))
+            payload["sameAs"] = new[] { sameAs };
+
+        return Serialize(payload);
+    }
+
     /// <summary>CollectionPage markup used by category and listing pages.</summary>
     public static string CollectionPage(string siteUrl, string name, string description, string path)
     {
