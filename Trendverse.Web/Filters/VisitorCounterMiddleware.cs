@@ -15,7 +15,8 @@ public sealed class VisitorCounterMiddleware
 
     private static readonly string[] IgnoredFiles =
     {
-        "/robots.txt", "/sitemap.xml", "/favicon.ico", "/site.webmanifest", "/manifest.json"
+        "/robots.txt", "/sitemap.xml", "/feed.xml", "/ads.txt",
+        "/favicon.ico", "/site.webmanifest", "/manifest.json"
     };
 
     /// <summary>Paths that must never be counted (error pages are re-executed).</summary>
@@ -30,13 +31,14 @@ public sealed class VisitorCounterMiddleware
 
     public async Task InvokeAsync(HttpContext context, IVisitorCounter counter)
     {
-        if (ShouldCount(context.Request))
+        var userAgent = context.Request.Headers.UserAgent.FirstOrDefault();
+
+        if (ShouldCount(context.Request) && !BotUserAgent.IsBot(userAgent))
         {
             var address = VisitorIdentity.ResolveAddress(
                 context.Request.Headers["X-Forwarded-For"].FirstOrDefault(),
                 context.Connection.RemoteIpAddress?.ToString());
 
-            var userAgent = context.Request.Headers.UserAgent.FirstOrDefault();
             counter.RecordVisit(VisitorIdentity.Compute(address, userAgent));
         }
 

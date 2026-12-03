@@ -1,0 +1,23 @@
+@model string
+@inject Microsoft.Extensions.Options.IOptions<Trendverse.Web.Services.Core.AdOptions> AdSettings
+@{
+    var ads = AdSettings.Value;
+}
+
+@* Renders nothing at all until a publisher id and this slot id are configured.
+   That keeps unapproved deployments free of empty boxes and ad placeholders. *@
+@if (ads.IsEnabled && !string.IsNullOrWhiteSpace(Model))
+{
+    <div class="tv-ad">
+        <span class="tv-ad__label">Advertisement</span>
+        <ins class="adsbygoogle"
+             style="display:block"
+             data-ad-client="@ads.ClientId"
+             data-ad-slot="@Model"
+             data-ad-format="auto"
+             data-full-width-responsive="true"></ins>
+        <script>
+            (window.adsbygoogle = window.adsbygoogle || []).push({});
+        </script>
+    </div>
+}

@@ -36,4 +36,14 @@ public sealed class ContactOptions
 
     /// <summary>Optional LinkedIn profile. The page hides the entry when it is empty.</summary>
     public string LinkedInUrl { get; set; } = string.Empty;
+
+    /// <summary>
+    /// UPI address that receives voluntary support payments, e.g. "name@bank".
+    /// When empty the support page and both support cards are hidden, so the feature
+    /// cannot ship with a half-configured payment link.
+    /// </summary>
+    public string UpiId { get; set; } = string.Empty;
+
+    /// <summary>Payee name shown inside the UPI app when the payment link is opened.</summary>
+    public string UpiPayeeName { get; set; } = string.Empty;
 }

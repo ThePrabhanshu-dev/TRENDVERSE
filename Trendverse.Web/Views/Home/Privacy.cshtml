@@ -1,4 +1,4 @@
-﻿@{
+@{
     ViewData["Title"] = "Privacy Policy";
 }
 <div class="container py-5">
@@ -11,18 +11,48 @@
     <div class="tv-card p-4 p-lg-5">
         <p class="mb-4">
             TRENDVERSE is a public, read-only trending topics dashboard. This policy explains what the
-            site does — and, just as importantly, what it deliberately does not do.
+            site does with data &mdash; and, just as importantly, what it deliberately does not do.
         </p>
 
-        <h2 class="h5 mt-4 mb-2">What we collect</h2>
+        <h2 class="h5 mt-4 mb-2">Accounts</h2>
         <ul class="mb-3">
             <li><strong>No accounts.</strong> TRENDVERSE has no sign-up, no login and no user profiles.</li>
-            <li><strong>No personal data.</strong> We do not ask for, receive or store names, email addresses,
-                phone numbers or any other information that identifies you.</li>
-            <li><strong>No cookies for tracking.</strong> The site sets no analytics, advertising or
-                cross-site tracking cookies. There is no cookie banner because there is nothing to consent to.</li>
             <li><strong>No selling or sharing of data.</strong> We do not sell, rent or share information with
-                advertisers or data brokers, because we never collect it in the first place.</li>
+                advertisers or data brokers.</li>
+        </ul>
+
+        <h2 class="h5 mt-4 mb-2">What we collect when you use the site</h2>
+        <ul class="mb-3">
+            <li><strong>Anonymous visit counting.</strong> We count page views and unique visitors so the
+                site can show real traffic numbers. The server keeps a truncated, one-way hash of your IP
+                address and browser user agent for that purpose &mdash; the raw address is never written to
+                disk and the hash cannot be turned back into an address.</li>
+            <li><strong>Pages you viewed on this site.</strong> A small, cookieless analytics script records
+                the address of the page you opened and the site you arrived from, so we can see which pages
+                people actually read. It does not follow you across other sites and does not set a cookie.</li>
+            <li><strong>Your theme choice and recently viewed topics.</strong> These are stored in your
+                browser&rsquo;s own <code>localStorage</code> on your device. They never leave your device and
+                we cannot read them.</li>
+        </ul>
+
+        <h2 class="h5 mt-4 mb-2">What we collect when you choose to give it to us</h2>
+        <p class="mb-3">
+            Two features ask for information, and both are optional &mdash; you can use the whole site without
+            ever touching either of them.
+        </p>
+        <ul class="mb-3">
+            <li><strong>Newsletter signup.</strong> If you subscribe to the weekly briefing, we store the
+                e-mail address you type on our server (in a file, not a third-party profile) and we use it
+                for one purpose: sending you that briefing. When a mailing provider such as Buttondown or
+                Brevo is configured, the address is also passed to that provider so it can deliver the mail.
+                You can unsubscribe from any issue and the address is removed immediately.</li>
+            <li><strong>Supporters wall.</strong> If you ask for your name to appear on the public
+                <a href="/supporters">supporters wall</a>, we store the display name you type, an optional
+                short message, and the date it was added. We store no e-mail address, no payment identifier
+                and nothing else. Ask for your name to be removed at any time and it is deleted.</li>
+            <li><strong>Contact form and e-mail.</strong> If you mail or write to us, we keep your message
+                so we can reply. That is ordinary correspondence and we delete it when the conversation is
+                finished.</li>
         </ul>
 
         <h2 class="h5 mt-4 mb-2">What the site does fetch</h2>
@@ -37,6 +67,21 @@
             over what happens once you leave TRENDVERSE.
         </p>
 
+        <h2 class="h5 mt-4 mb-2">Advertising and affiliate links</h2>
+        <ul class="mb-3">
+            <li><strong>AdSense.</strong> When the site runs advertising units, Google AdSense serves them
+                and Google may use cookies or similar technologies to serve and measure ads. Where that is
+                enabled, the site also shows Google&rsquo;s own consent and privacy controls. Ad units are
+                never placed above the content on mobile and never on the pages a reader is reading closely.</li>
+            <li><strong>Affiliate links.</strong> Some pages carry links to products or hosting services that
+                pay a commission if you buy through them. Every affiliate link is labelled with a visible
+                disclosure, and the price you pay is never affected by the link.</li>
+            <li><strong>Sponsored sections.</strong> A category may be sponsored. Those sections are always
+                labelled as such, and sponsorship never changes which topics are shown or how they are ranked.</li>
+            <li><strong>Voluntary support.</strong> The <a href="/support">support page</a> offers a UPI tip
+                option. Nothing on the site is behind that link &mdash; the content is always free.</li>
+        </ul>
+
         <h2 class="h5 mt-4 mb-2">Server logs</h2>
         <p class="mb-3">
             Like any web server, the hosting platform records request logs (such as the requested path,
@@ -47,15 +92,18 @@
 
         <h2 class="h5 mt-4 mb-2">Third-party assets</h2>
         <p class="mb-3">
-            Stylesheets, fonts and icons are served from the site&rsquo;s own domain. No external analytics,
-            advertising or social-media scripts are embedded, so no third party receives a beacon when
-            you browse the site.
+            Stylesheets, fonts and icons are served from the site&rsquo;s own domain. Third-party scripts are
+            limited to the cookieless analytics tracker, and &mdash; only when the owner has configured it
+            &mdash; Google AdSense. Each is described above and each is loaded from its own domain, so that
+            domain can see the request that loaded it. No social-media scripts or tracking pixels are
+            embedded, and there are no embedded social login or comment widgets.
         </p>
 
         <h2 class="h5 mt-4 mb-2">Children</h2>
         <p class="mb-3">
-            TRENDVERSE is not directed at children and collects no information from anyone, including
-            children.
+            TRENDVERSE is not directed at children. It does not knowingly collect personal information from
+            anyone, including children. If you believe a child has given us information, contact us and it
+            will be deleted.
         </p>
 
         <h2 class="h5 mt-4 mb-2">Changes to this policy</h2>
@@ -67,7 +115,8 @@
         <h2 class="h5 mt-4 mb-2">Contact</h2>
         <p class="mb-0">
             Questions about this policy can be raised as an issue on the project&rsquo;s
-            <a href="https://github.com/ThePrabhanshu-dev/TRENDVERSE" target="_blank" rel="noopener noreferrer">GitHub repository</a>.
+            <a href="https://github.com/ThePrabhanshu-dev/TRENDVERSE" target="_blank" rel="noopener noreferrer">GitHub repository</a>,
+            or sent through the <a href="/contact">contact page</a>.
         </p>
     </div>
 
@@ -76,4 +125,3 @@
         <a class="tv-btn tv-btn--primary" href="/">Back to trending</a>
     </div>
 </div>
-

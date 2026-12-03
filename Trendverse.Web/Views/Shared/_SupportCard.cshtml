@@ -1,0 +1,47 @@
+@model Trendverse.Web.Services.Core.ContactOptions
+@{
+    var upiId = Model.UpiId?.Trim();
+    var payee = string.IsNullOrWhiteSpace(Model.UpiPayeeName) ? "TRENDVERSE" : Model.UpiPayeeName.Trim();
+    var upiLink = string.IsNullOrEmpty(upiId)
+        ? string.Empty
+        : "upi://pay?pa=" + Uri.EscapeDataString(upiId)
+          + "&pn=" + Uri.EscapeDataString(payee)
+          + "&cu=INR"
+          + "&tn=" + Uri.EscapeDataString("Support TRENDVERSE");
+}
+
+@* Rendered only when a UPI address is configured - see appsettings.json ("Contact": { "UpiId": ... }). *@
+@if (!string.IsNullOrEmpty(upiId))
+{
+    <div class="tv-glass p-4 h-100">
+        <span class="tv-eyebrow">Support the project</span>
+        <h2 class="tv-section-title mb-2 mt-2" style="font-size:1.35rem;">Buy TRENDVERSE a chai</h2>
+        <p class="tv-muted mb-3" style="font-size:.92rem;">
+            TRENDVERSE is built and hosted by one person. Bills, feeds and late-night bug fixes are
+            paid for out of pocket — a small tip keeps it free for everyone.
+        </p>
+
+        <div class="tv-upi">
+            <span class="tv-upi__label">UPI ID</span>
+            <div class="tv-upi__row">
+                <span class="tv-upi__id">@upiId</span>
+                <button class="tv-btn" type="button" data-copy-value="@upiId"
+                        aria-label="Copy the UPI ID @upiId">
+                    <i class="bi bi-clipboard"></i> <span data-copy-label>Copy</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            <a class="tv-btn tv-btn--primary" href="@upiLink">
+                <i class="bi bi-phone"></i> Pay with any UPI app
+            </a>
+            <a class="tv-btn" href="/support">Why support?</a>
+        </div>
+
+        <p class="tv-faint mt-3 mb-0" style="font-size:.78rem;">
+            Voluntary tip, sent straight to the owner's UPI. No sign-up, no card details, no
+            recurring charge.
+        </p>
+    </div>
+}

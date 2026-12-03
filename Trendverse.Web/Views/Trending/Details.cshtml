@@ -1,4 +1,6 @@
 ﻿@model Trendverse.Web.Models.ViewModels.TopicDetailsViewModel
+@inject Microsoft.Extensions.Options.IOptions<Trendverse.Web.Services.Core.AdOptions> AdAccessor
+@inject Microsoft.Extensions.Options.IOptions<Trendverse.Web.Services.Core.ContactOptions> ContactAccessor
 @{
     var topic = Model.Topic!;
 }
@@ -98,6 +100,8 @@
             </div>
 
             <div class="col-12 col-lg-5">
+                <partial name="_AdSlot" model="AdAccessor.Value.TopicSlot" />
+
                 <h2 class="tv-section-title mb-4" style="font-size:1.6rem;">Related stories</h2>
 
                 @if (Model.RelatedStories.Count == 0)
@@ -135,5 +139,8 @@
             </h2>
             <div class="tv-chips" data-recent-rail></div>
         </div>
+
+        @* Tip prompt - revealed by site.js once the visitor has viewed a few topics. *@
+        <partial name="_SupportPrompt" model="ContactAccessor.Value" />
     </div>
 </section>

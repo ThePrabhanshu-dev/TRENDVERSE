@@ -1,0 +1,17 @@
+{
+  "name": "trendverse",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Front-end asset tooling for TRENDVERSE. The app itself is ASP.NET Core; these scripts only minify the static CSS/JS that it serves.",
+  "license": "MIT",
+  "scripts": {
+    "build:assets": "npm run minify:css && npm run minify:js",
+    "minify:css": "cleancss -o Trendverse.Web/wwwroot/css/site.min.css Trendverse.Web/wwwroot/css/site.css",
+    "minify:js": "terser Trendverse.Web/wwwroot/js/site.js --compress --mangle --output Trendverse.Web/wwwroot/js/site.min.js",
+    "check:assets": "node tools/check-assets.mjs"
+  },
+  "devDependencies": {
+    "clean-css-cli": "^5.6.3",
+    "terser": "^5.51.4"
+  }
+}

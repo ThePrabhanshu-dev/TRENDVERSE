@@ -31,6 +31,7 @@ public sealed class CategoryCountProvider : ICategoryCountProvider
                 Gradient = source.Gradient,
                 Accent = source.Accent,
                 Glyph = source.Glyph,
+                Intro = Content.CategoryContent.IntroFor(source.Slug),
                 TopicCount = _counts[i]
             });
         }

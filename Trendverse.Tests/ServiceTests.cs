@@ -239,8 +239,8 @@ public class SampleDataProviderTests
 
 public class TrendingRefreshServiceTests
 {
-    private static TrendingRefreshService Create(CountingTrendingService trending) =>
-        new(trending, NullLogger<TrendingRefreshService>.Instance);
+    private static TrendingRefreshService Create(CountingTrendingService trending, StubWeeklyRoundupService? roundup = null) =>
+        new(trending, roundup ?? new StubWeeklyRoundupService(), NullLogger<TrendingRefreshService>.Instance);
 
     private static async Task WaitForCallsAsync(CountingTrendingService trending, int atLeast)
     {

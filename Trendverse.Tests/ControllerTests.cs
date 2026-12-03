@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Trendverse.Web.Controllers;
 using Trendverse.Web.Controllers.Api;
 using Trendverse.Web.Models;
@@ -38,7 +39,7 @@ internal static class ControllerHarness
 public class HomeControllerTests
 {
     private static HomeController Create(StubTrendingService trending) =>
-        new HomeController(trending, new CategoryCountProvider(NullLogger<CategoryCountProvider>.Instance), TestSeo.Create(trending))
+        new HomeController(trending, new CategoryCountProvider(NullLogger<CategoryCountProvider>.Instance), TestSeo.Create(trending), Options.Create(new ContactOptions()))
             .WithHttpContext();
 
     private static TrendingTopic Topic(string id) => new()
@@ -427,7 +428,11 @@ public class SearchControllerTests
 public class TrendingControllerTests
 {
     private static TrendingController Create(StubTrendingService trending) =>
-        new TrendingController(trending, new CategoryCountProvider(NullLogger<CategoryCountProvider>.Instance), TestSeo.Create(trending))
+        new TrendingController(
+            trending,
+            new CategoryCountProvider(NullLogger<CategoryCountProvider>.Instance),
+            TestSeo.Create(trending),
+            new StubWeeklyRoundupService())
             .WithHttpContext();
 
     private static TrendingTopic Topic(string id, string slug = "cricket") => new()

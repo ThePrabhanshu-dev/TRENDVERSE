@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Trendverse.Web.Models;
 using Trendverse.Web.Models.ViewModels;
 using Trendverse.Web.Services.Core;
@@ -12,12 +13,18 @@ public sealed class HomeController : Controller
     private readonly ITrendingService _trending;
     private readonly ICategoryCountProvider _categories;
     private readonly ISeoService _seo;
+    private readonly ContactOptions _contact;
 
-    public HomeController(ITrendingService trending, ICategoryCountProvider categories, ISeoService seo)
+    public HomeController(
+        ITrendingService trending,
+        ICategoryCountProvider categories,
+        ISeoService seo,
+        IOptions<ContactOptions> contact)
     {
         _trending = trending;
         _categories = categories;
         _seo = seo;
+        _contact = contact.Value;
     }
 
     [HttpGet]
@@ -65,7 +72,24 @@ public sealed class HomeController : Controller
         ViewData["Title"] = "About TRENDVERSE";
         ViewData["MetaDescription"] =
             "TRENDVERSE is a 3D trending topics discovery experience built on ASP.NET Core MVC and Web API on .NET 10, aggregating free public live sources.";
-        return View();
+
+        // E-E-A-T: name the person behind the site, not just the project.
+        var sameAs = !string.IsNullOrWhiteSpace(_contact.GitHubProfileUrl)
+            ? _contact.GitHubProfileUrl
+            : _contact.LinkedInUrl;
+
+        ViewData["JsonLd"] = new[]
+        {
+            StructuredDataBuilder.Person(
+                _seo.SiteUrl,
+                _contact.OwnerName,
+                _contact.Role,
+                _contact.Email,
+                _contact.Phone,
+                sameAs)
+        };
+
+        return View(_contact);
     }
 
     [HttpGet]
@@ -74,7 +98,8 @@ public sealed class HomeController : Controller
     {
         ViewData["Title"] = "Privacy Policy";
         ViewData["MetaDescription"] =
-            "How TRENDVERSE handles data: no accounts, no tracking cookies, no personal data collection. The site only aggregates publicly available feeds.";
+            "How TRENDVERSE handles data: no accounts, no tracking cookies, and a plain-English account of " +
+            "every optional thing you can choose to give us - the newsletter address, the supporters wall name, and ads.";
 
         return View();
     }

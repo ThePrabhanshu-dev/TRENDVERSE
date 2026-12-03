@@ -8,7 +8,6 @@ WORKDIR /src
 
 COPY TRENDVERSE.sln ./
 COPY Trendverse.Web/ Trendverse.Web/
-COPY Trendverse.Tests/ Trendverse.Tests/
 
 RUN dotnet restore Trendverse.Web/Trendverse.Web.csproj
 RUN dotnet publish Trendverse.Web/Trendverse.Web.csproj \

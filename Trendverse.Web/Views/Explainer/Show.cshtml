@@ -1,0 +1,105 @@
+@model Trendverse.Web.Models.ViewModels.ExplainerShowViewModel
+@{
+    var article = Model.Explainer;
+    ViewData["Title"] = article.Title;
+}
+
+<section class="tv-page-head">
+    <div class="container">
+        <div class="tv-breadcrumb">
+            <a href="/">Home</a> / <a href="/explainer">Explainer</a> / @article.Topic
+        </div>
+        <span class="tv-eyebrow">@article.Topic · @article.ReadingMinutes min read</span>
+        <h1 class="tv-display tv-section-title mt-2 mb-2" style="font-size:2rem;line-height:1.2;">
+            @article.Title
+        </h1>
+        <p class="tv-section-sub mb-0">@article.Summary</p>
+        <p class="tv-faint mt-3 mb-0" style="font-size:.82rem;">
+            <i class="bi bi-patch-check"></i>
+            Last reviewed @article.Updated.UtcDateTime.ToString("dd MMMM yyyy") ·
+            Published by TRENDVERSE Editorial
+        </p>
+    </div>
+</section>
+
+<section class="pb-5">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-12 col-lg-8">
+                <article class="tv-glass p-4 p-lg-5 tv-reveal">
+                    @foreach (var part in article.Sections)
+                    {
+                        <h2 class="tv-section-title mt-4 mb-3" style="font-size:1.3rem;">@part.Heading</h2>
+                        @foreach (var paragraph in part.Paragraphs)
+                        {
+                            <p class="tv-muted" style="font-size:1rem;line-height:1.8;">@paragraph</p>
+                        }
+                    }
+
+                    @if (article.KeyTakeaways.Count > 0)
+                    {
+                        <div class="tv-glass tv-glass--soft p-4 mt-4">
+                            <h2 class="tv-section-title mb-3" style="font-size:1.15rem;">
+                                <i class="bi bi-list-check"></i> Key takeaways
+                            </h2>
+                            <ul class="mb-0 ps-3 tv-muted" style="line-height:1.85;">
+                                @foreach (var takeaway in article.KeyTakeaways)
+                                {
+                                    <li>@takeaway</li>
+                                }
+                            </ul>
+                        </div>
+                    }
+
+                    <div class="d-flex flex-wrap align-items-center gap-3 mt-4 pt-3" style="border-top:1px solid var(--tv-border);">
+                        @if (!string.IsNullOrWhiteSpace(article.RelatedCategorySlug))
+                        {
+                            <a class="tv-btn" href="/category/@article.RelatedCategorySlug">
+                                <i class="bi bi-tags"></i> More in this category
+                            </a>
+                        }
+                        <a class="tv-btn" href="/explainer"><i class="bi bi-arrow-left"></i> All explainers</a>
+                        <a class="tv-btn tv-btn--primary" href="/trending/today">
+                            <i class="bi bi-fire"></i> What is trending now
+                        </a>
+                    </div>
+                </article>
+            </div>
+
+            <aside class="col-12 col-lg-4">
+                @if (Model.Related.Count > 0)
+                {
+                    <div class="tv-glass p-4 tv-reveal mb-4">
+                        <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">Read next</h2>
+                        @foreach (var related in Model.Related)
+                        {
+                            <div class="mb-3">
+                                <a href="/explainer/@related.Slug" class="d-block mb-1" style="font-weight:600;">@related.Title</a>
+                                <span class="tv-faint" style="font-size:.8rem;">@related.Topic · @related.ReadingMinutes min read</span>
+                            </div>
+                        }
+                    </div>
+                }
+
+                <div class="tv-glass p-4 tv-reveal mb-4">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">The honesty rule</h2>
+                    <p class="tv-muted mb-0" style="font-size:.9rem;line-height:1.7;">
+                        Every figure on TRENDVERSE comes from a named public source. Nothing is estimated,
+                        extrapolated or filled in &mdash; and when a source publishes a rank or a volume,
+                        the badge says so. That is what makes the rest of the site citable.
+                    </p>
+                </div>
+
+                <div class="tv-glass p-4 tv-reveal">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">Browse by category</h2>
+                    <div class="tv-chips">
+                        @foreach (var category in Model.Categories)
+                        {
+                            <a class="tv-chip" href="/category/@category.Slug">@category.Name</a>
+                        }
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+</section>

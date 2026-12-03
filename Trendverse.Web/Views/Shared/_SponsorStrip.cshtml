@@ -1,0 +1,26 @@
+@model string
+@inject Microsoft.Extensions.Options.IOptions<Trendverse.Web.Services.Core.SponsorOptions> SponsorSettings
+@{
+    var sponsor = SponsorSettings.Value;
+}
+
+@* "Cricket section presented by X" - a clearly labelled sponsorship strip. It only
+   appears on the category pages the sponsor actually pays for. *@
+@if (sponsor.Covers(Model))
+{
+    <div class="tv-sponsor">
+        <span class="tv-sponsor__label">Presented by</span>
+        @if (!string.IsNullOrWhiteSpace(sponsor.Url))
+        {
+            <a class="tv-sponsor__name" href="@sponsor.Url" target="_blank" rel="noopener sponsored nofollow">@sponsor.Name</a>
+        }
+        else
+        {
+            <span class="tv-sponsor__name">@sponsor.Name</span>
+        }
+        @if (!string.IsNullOrWhiteSpace(sponsor.Tagline))
+        {
+            <span class="tv-sponsor__tagline">@sponsor.Tagline</span>
+        }
+    </div>
+}

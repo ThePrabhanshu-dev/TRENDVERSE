@@ -1,0 +1,74 @@
+@model Trendverse.Web.Models.ViewModels.ExplainerIndexViewModel
+@{
+    ViewData["Title"] = "Explainer";
+}
+
+<section class="tv-page-head">
+    <div class="container">
+        <div class="tv-breadcrumb"><a href="/">Home</a> / Explainer</div>
+        <h1 class="tv-display tv-section-title mb-2">Explainer</h1>
+        <p class="tv-section-sub mb-0">
+            Evergreen guides that explain how trending data works &mdash; and do not change every few minutes.
+        </p>
+    </div>
+</section>
+
+<section class="pb-5">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-12 col-lg-8">
+                @foreach (var explainer in Model.Explainers)
+                {
+                    <article class="tv-glass tv-glass--hover p-4 mb-4 tv-reveal">
+                        <span class="tv-eyebrow">@explainer.Topic · @explainer.ReadingMinutes min read</span>
+                        <h2 class="tv-section-title mt-2 mb-2" style="font-size:1.4rem;">
+                            <a href="/explainer/@explainer.Slug">@explainer.Title</a>
+                        </h2>
+                        <p class="tv-muted mb-3">@explainer.Summary</p>
+                        <div class="d-flex flex-wrap align-items-center gap-3">
+                            <a class="tv-btn tv-btn--primary" href="/explainer/@explainer.Slug">
+                                Read the explainer <i class="bi bi-arrow-right"></i>
+                            </a>
+                            <span class="tv-faint" style="font-size:.82rem;">
+                                <i class="bi bi-patch-check"></i>
+                                Last reviewed @explainer.Updated.UtcDateTime.ToString("dd MMM yyyy")
+                            </span>
+                        </div>
+                    </article>
+                }
+            </div>
+
+            <aside class="col-12 col-lg-4">
+                <div class="tv-glass p-4 tv-reveal mb-4">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">Why these pages exist</h2>
+                    <p class="tv-muted mb-0" style="font-size:.9rem;line-height:1.7;">
+                        A trending list is rebuilt every few minutes, so it is a poor page to land on from
+                        search. These explainers answer the questions that stay the same, and every number
+                        in them is either published by a source or clearly marked as an example.
+                    </p>
+                </div>
+
+                <div class="tv-glass p-4 tv-reveal mb-4">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">Browse by category</h2>
+                    <div class="tv-chips">
+                        @foreach (var category in Model.Categories)
+                        {
+                            <a class="tv-chip" href="/category/@category.Slug">@category.Name</a>
+                        }
+                    </div>
+                </div>
+
+                <div class="tv-glass p-4 tv-reveal">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">Live data</h2>
+                    <p class="tv-muted mb-3" style="font-size:.9rem;">
+                        Want the current numbers instead of the theory? The live list refreshes every few minutes.
+                    </p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a class="tv-btn tv-btn--primary" href="/trending/today"><i class="bi bi-calendar3"></i> Today</a>
+                        <a class="tv-btn" href="/trending">Live feed</a>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+</section>

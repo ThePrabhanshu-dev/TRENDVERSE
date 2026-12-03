@@ -11,12 +11,18 @@ public sealed class TrendingController : Controller
     private readonly ITrendingService _trending;
     private readonly ICategoryCountProvider _categories;
     private readonly ISeoService _seo;
+    private readonly IWeeklyRoundupService _roundup;
 
-    public TrendingController(ITrendingService trending, ICategoryCountProvider categories, ISeoService seo)
+    public TrendingController(
+        ITrendingService trending,
+        ICategoryCountProvider categories,
+        ISeoService seo,
+        IWeeklyRoundupService roundup)
     {
         _trending = trending;
         _categories = categories;
         _seo = seo;
+        _roundup = roundup;
     }
 
     [HttpGet]
@@ -51,9 +57,97 @@ public sealed class TrendingController : Controller
         });
     }
 
+    /// <summary>
+    /// Dated "Trending in India Today" hub. One stable URL with a dated heading is what
+    /// search engines and readers can cite repeatedly, unlike a feed that changes every
+    /// minute, and it targets the highest-intent query in this niche.
+    /// </summary>
     [HttpGet]
-    [Route("/topic/{id}")]
-    public async Task<IActionResult> Details(string id, CancellationToken ct)
+    [Route("/trending/today")]
+    public async Task<IActionResult> Today(CancellationToken ct)
+    {
+        var snapshot = await _trending.GetSnapshotAsync(ct);
+
+        // IST is the audience timezone, so the "today" label matches the reader's calendar.
+        var ist = snapshot.GeneratedAt.ToOffset(TimeSpan.FromHours(5.5));
+
+        var ranked = snapshot.Topics
+            .OrderByDescending(t => t.Rank.HasValue)
+            .ThenBy(t => t.Rank ?? int.MaxValue)
+            .ThenByDescending(t => t.PublishedAt)
+            .Take(25)
+            .ToList();
+
+        var dateLabel = ist.ToString("dddd, d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
+
+        ViewData["Title"] = $"Trending in India Today ({ist:dd MMMM yyyy})";
+        ViewData["MetaDescription"] =
+            $"The topics India is searching right now on {ist:dd MMMM yyyy} - the top {ranked.Count} live trends with the rank and search volume published by the source, refreshed every few minutes.";
+        ViewData["JsonLd"] = new[]
+        {
+            StructuredDataBuilder.ItemList(
+                _seo.SiteUrl,
+                $"Trending in India Today - {ist:dd MMMM yyyy}",
+                ranked.Select(t => (t.Title, $"/topic/{t.Id}", (string?)null))),
+            StructuredDataBuilder.BreadcrumbList(
+                _seo.SiteUrl,
+                ("Trending", "/trending"),
+                ("Today", "/trending/today"))
+        };
+
+        return View(new TodayTrendingViewModel
+        {
+            DateLabel = dateLabel,
+            DateIso = ist.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+            Topics = ranked,
+            SignalCount = ranked.Count(t => t.HasPopularitySignal),
+            Categories = _categories.GetCategories(),
+            TotalCount = snapshot.Topics.Count,
+            IsLive = snapshot.IsLive,
+            GeneratedAt = snapshot.GeneratedAt
+        });
+    }
+
+    /// <summary>
+    /// The weekly roundup: what TRENDVERSE itself observed over the last seven days.
+    /// <para>
+    /// Unlike every other list on the site, the day counts and publisher counts here are the
+    /// site's own record, because the site recorded them while it was running. Source-published
+    /// ranks and search volumes are carried through unchanged and stay labelled as such.
+    /// </para>
+    /// </summary>
+    [HttpGet]
+    [Route("/trending/week")]
+    public IActionResult Week()
+    {
+        var roundup = _roundup.Build(7);
+
+        ViewData["Title"] = "Weekly Roundup - What TRENDVERSE Saw";
+        ViewData["MetaDescription"] = roundup.HasData
+            ? $"The topics TRENDVERSE recorded most often between {roundup.StartDay} and {roundup.EndDay}, counted from the site's own live snapshots."
+            : "TRENDVERSE's weekly roundup: the topics this site observed most often, counted from its own live snapshots.";
+
+        ViewData["JsonLd"] = new[]
+        {
+            StructuredDataBuilder.ItemList(
+                _seo.SiteUrl,
+                $"Weekly roundup {roundup.StartDay} to {roundup.EndDay}",
+                roundup.Entries.Select(e => (e.Title, $"/topic/{e.Slug}", (string?)null))),
+            StructuredDataBuilder.BreadcrumbList(
+                _seo.SiteUrl,
+                ("Trending", "/trending"),
+                ("Weekly roundup", "/trending/week"))
+        };
+
+        return View(new WeeklyRoundupViewModel
+        {
+            Roundup = roundup,
+            Categories = _categories.GetCategories()
+        });
+    }
+
+    [HttpGet]
+    [Route("/topic/{id}")]    public async Task<IActionResult> Details(string id, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(id))
             return RedirectToAction(nameof(Index));
@@ -84,6 +178,17 @@ public sealed class TrendingController : Controller
         ViewData["Title"] = topic.Title;
         ViewData["MetaDescription"] = topic.Description ?? $"Trending topic in {topic.Category} on TRENDVERSE.";
         ViewData["OgType"] = "article";
+
+        // A real thumbnail makes the page far more clickable in social cards and Google
+        // Discover. Only absolute HTTPS images are used - anything else would be blocked
+        // by the image policy and produce a broken card.
+        if (!string.IsNullOrWhiteSpace(topic.ImageUrl)
+            && Uri.TryCreate(topic.ImageUrl, UriKind.Absolute, out var imageUri)
+            && imageUri.Scheme == Uri.UriSchemeHttps)
+        {
+            ViewData["OgImage"] = imageUri.ToString();
+            ViewData["OgImageAlt"] = topic.Title;
+        }
         ViewData["JsonLd"] = new[]
         {
             StructuredDataBuilder.NewsArticle(

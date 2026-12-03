@@ -1,0 +1,118 @@
+@model Trendverse.Web.Models.ViewModels.SupportersViewModel
+@{
+    ViewData["Title"] = "Supporters";
+}
+
+<section class="tv-page-head">
+    <div class="container">
+        <div class="tv-breadcrumb"><a href="/">Home</a> / Supporters</div>
+        <span class="tv-eyebrow">The people behind the site</span>
+        <h1 class="tv-display tv-section-title mt-2 mb-2">Supporters</h1>
+        <p class="tv-section-sub mb-0">
+            TRENDVERSE is free and has no paywall. These are the people who keep it running -
+            listed by name only, with no amounts and no contact details.
+        </p>
+    </div>
+</section>
+
+<section class="pb-5">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-12 col-lg-7">
+                <div class="tv-glass p-4 p-lg-5">
+                    @if (!string.IsNullOrWhiteSpace(Model.Note))
+                    {
+                        <p class="tv-live-note mb-4">
+                            <i class="bi bi-info-circle"></i>
+                            <span>@Model.Note</span>
+                        </p>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(Model.Status))
+                    {
+                        <div class="tv-live-note mb-4" role="status">
+                            <i class="bi @(Model.StatusIsError ? "bi-exclamation-triangle" : "bi-check-circle")"></i>
+                            <span>@Model.Status</span>
+                        </div>
+                    }
+
+                    <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">Put your name on the wall</h2>
+                    <p class="tv-muted mb-3" style="font-size:.93rem;line-height:1.7;">
+                        Type the name you want shown and tick the box. That is all we store -
+                        no e-mail address, no amount, no identifier of any kind.
+                    </p>
+
+                    <form class="tv-newsletter__form" data-supporter-form data-supporter-endpoint="/supporters/join" novalidate>
+                        <label class="visually-hidden" for="supporterName">Your name</label>
+                        <input class="tv-newsletter__input" id="supporterName" type="text" name="name"
+                               placeholder="Your name" maxlength="40" required autocomplete="name" />
+                        <label class="visually-hidden" for="supporterMessage">Short message (optional)</label>
+                        <input class="tv-newsletter__input" id="supporterMessage" type="text" name="message"
+                               placeholder="A short message (optional)" maxlength="140" />
+                        @* Honeypot - hidden from people, tempting for bots. *@
+                        <input class="tv-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+                        <div class="form-check mt-3 mb-3">
+                            <input class="form-check-input" type="checkbox" id="supporterConsent" name="consent" value="true" required />
+                            <label class="form-check-label tv-muted" for="supporterConsent" style="font-size:.88rem;">
+                                Show my name on the public supporters wall.
+                            </label>
+                        </div>
+                        <button class="tv-newsletter__btn" type="submit">Join the wall</button>
+                    </form>
+
+                    <p class="tv-newsletter__status" data-supporter-status role="status" aria-live="polite"></p>
+
+                    <p class="tv-faint mt-3 mb-0" style="font-size:.82rem;">
+                        Names appear newest first. One name per person, and you can ask for
+                        yours to be removed at any time via the <a href="/contact">contact page</a>.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-5">
+                <div class="tv-glass p-4">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">The wall</h2>
+                    @if (Model.Count == 0)
+                    {
+                        <p class="tv-empty mb-0">
+                            No names yet - be the first.
+                        </p>
+                    }
+                    else
+                    {
+                        <p class="tv-statline">
+                            <span>Names on the wall</span>
+                            <strong>@Model.Count</strong>
+                        </p>
+                        <ul class="tv-all-intros mb-0 mt-3">
+                            @foreach (var supporter in Model.Supporters)
+                            {
+                                <li class="tv-intro-card">
+                                    <strong>@supporter.Name</strong>
+                                    @if (!string.IsNullOrWhiteSpace(supporter.Message))
+                                    {
+                                        <span class="tv-faint d-block" style="font-size:.85rem;">@supporter.Message</span>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+
+                <div class="tv-glass p-4 mt-4">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">What supporters pay for</h2>
+                    <ul class="tv-muted mb-0" style="line-height:1.95;font-size:.93rem;">
+                        <li><i class="bi bi-check2-circle me-2"></i>Hosting and the feed fetches that keep the topics live.</li>
+                        <li><i class="bi bi-check2-circle me-2"></i>The weekly briefing that is sent to every subscriber.</li>
+                        <li><i class="bi bi-check2-circle me-2"></i>Zero ads on the pages where the numbers matter most.</li>
+                        <li><i class="bi bi-check2-circle me-2"></i>No sponsored placements without a visible label.</li>
+                    </ul>
+                    <p class="tv-faint mb-0 mt-3" style="font-size:.78rem;line-height:1.6;">
+                        TRENDVERSE does not sell, trade or share the supporter list. The wall
+                        itself only ever holds a name and an optional short message.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

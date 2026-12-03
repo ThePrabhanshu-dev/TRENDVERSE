@@ -11,11 +11,16 @@ public sealed class TrendingRefreshService : BackgroundService
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(4);
 
     private readonly ITrendingService _trending;
+    private readonly IWeeklyRoundupService _roundup;
     private readonly ILogger<TrendingRefreshService> _logger;
 
-    public TrendingRefreshService(ITrendingService trending, ILogger<TrendingRefreshService> logger)
+    public TrendingRefreshService(
+        ITrendingService trending,
+        IWeeklyRoundupService roundup,
+        ILogger<TrendingRefreshService> logger)
     {
         _trending = trending;
+        _roundup = roundup;
         _logger = logger;
     }
 
@@ -26,6 +31,11 @@ public sealed class TrendingRefreshService : BackgroundService
             try
             {
                 var snapshot = await _trending.GetSnapshotAsync(stoppingToken).ConfigureAwait(false);
+
+                // Fold what we just observed into the daily history so the weekly roundup
+                // grows day by day. Only live snapshots are recorded.
+                await _roundup.RecordAsync(snapshot, stoppingToken).ConfigureAwait(false);
+
                 _logger.LogInformation(
                     "TRENDVERSE snapshot refreshed: {TopicCount} topics, live={IsLive}, sources={Sources}.",
                     snapshot.Topics.Count,

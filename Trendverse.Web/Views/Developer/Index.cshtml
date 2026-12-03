@@ -1,0 +1,130 @@
+@inject Microsoft.Extensions.Options.IOptions<Trendverse.Web.Services.Core.AffiliateOptions> AffiliateSettings
+@{
+    ViewData["Title"] = "API";
+}
+
+<section class="tv-page-head">
+    <div class="container">
+        <div class="tv-breadcrumb"><a href="/">Home</a> / API</div>
+        <span class="tv-eyebrow">Free &middot; no key &middot; no signup</span>
+        <h1 class="tv-display tv-section-title mt-2 mb-2">The TRENDVERSE API</h1>
+        <p class="tv-section-sub mb-0">
+            Every endpoint below is public, free and needs no API key. Responses are JSON.
+            Use it for a bot, a widget, a dashboard, a school project - or anything else.
+        </p>
+    </div>
+</section>
+
+<section class="pb-5">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-12 col-lg-8">
+                <div class="tv-glass p-4 p-lg-5">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">Endpoints</h2>
+
+                    <div class="tv-table-wrap">
+                        <table class="tv-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Endpoint</th>
+                                    <th scope="col">What it returns</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><a class="tv-mono" href="/api/trending">GET /api/trending</a></td>
+                                    <td>The full snapshot: every topic, plus <code>isLive</code>, the live and failed source names, and the build time.</td>
+                                </tr>
+                                <tr>
+                                    <td><a class="tv-mono" href="/api/trending/top?count=10">GET /api/trending/top</a></td>
+                                    <td>The top N topics. Optional <code>count</code> query parameter, default 10.</td>
+                                </tr>
+                                <tr>
+                                    <td><a class="tv-mono" href="/api/trending/category/cricket">GET /api/trending/category/{slug}</a></td>
+                                    <td>Every topic in one category. An unknown slug returns <code>404</code> with a message.</td>
+                                </tr>
+                                <tr>
+                                    <td><a class="tv-mono" href="/api/trending/search?query=ai">GET /api/trending/search</a></td>
+                                    <td>Keyword search across all categories. Supports <code>query</code>, <code>category</code> and <code>sort</code>.</td>
+                                </tr>
+                                <tr>
+                                    <td><a class="tv-mono" href="/api/categories">GET /api/categories</a></td>
+                                    <td>All 18 categories with their live topic counts.</td>
+                                </tr>
+                                <tr>
+                                    <td><a class="tv-mono" href="/api/news/latest?count=20">GET /api/news/latest</a></td>
+                                    <td>The latest trending stories. Optional <code>count</code>, default 20.</td>
+                                </tr>
+                                <tr>
+                                    <td><a class="tv-mono" href="/api/stats">GET /api/stats</a></td>
+                                    <td>TRENDVERSE&rsquo;s own visitor counters and daily history.</td>
+                                </tr>
+                                <tr>
+                                    <td><a class="tv-mono" href="/api/health">GET /api/health</a></td>
+                                    <td>Liveness check. Returns <code>status</code>, the application name and the current UTC time.</td>
+                                </tr>
+                                <tr>
+                                    <td><a class="tv-mono" href="/api/supporters">GET /api/supporters</a></td>
+                                    <td>The public supporters wall: names and optional short messages.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <hr class="tv-divider my-4" />
+
+                    <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">Versioned surface</h2>
+                    <p class="tv-muted mb-3" style="font-size:.93rem;line-height:1.7;">
+                        The endpoints above are also available under a version prefix that will
+                        never change shape:
+                    </p>
+                    <ul class="tv-muted mb-0" style="line-height:1.95;font-size:.93rem;">
+                        <li><span class="tv-mono">GET /api/v1/trending</span></li>
+                        <li><span class="tv-mono">GET /api/v1/trending/top</span></li>
+                        <li><span class="tv-mono">GET /api/v1/trending/category/{slug}</span></li>
+                        <li><span class="tv-mono">GET /api/v1/trending/search</span></li>
+                        <li><span class="tv-mono">GET /api/v1/categories</span></li>
+                        <li><span class="tv-mono">GET /api/v1/news/latest</span></li>
+                    </ul>
+                </div>
+
+                <div class="tv-glass p-4 p-lg-5 mt-4">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">Example</h2>
+                    <pre class="tv-code"><code>curl "https://your-domain.example/api/trending/top?count=5"
+
+# JavaScript
+const res = await fetch('/api/trending/top?count=5');
+const top = await res.json();
+
+# Python
+import requests
+top = requests.get('https://your-domain.example/api/trending/top?count=5').json()</code></pre>
+
+                    <h2 class="tv-section-title mb-3 mt-4" style="font-size:1.2rem;">Rules of the road</h2>
+                    <ul class="tv-muted mb-0" style="line-height:1.95;font-size:.93rem;">
+                        <li><i class="bi bi-check2-circle me-2"></i>No key, no quota and no signup. Please do not hammer it.</li>
+                        <li><i class="bi bi-check2-circle me-2"></i>Keep a sane <code>User-Agent</code> and cache the responses for a few minutes.</li>
+                        <li><i class="bi bi-check2-circle me-2"></i>Link back to <a href="/">TRENDVERSE</a> if you display the data.</li>
+                        <li><i class="bi bi-check2-circle me-2"></i>The <code>isLive</code> flag tells you whether the numbers come from the live feeds or the built-in sample data.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-4">
+                <div class="tv-glass p-4">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">Also worth knowing</h2>
+                    <ul class="tv-muted mb-0" style="line-height:1.95;font-size:.93rem;">
+                        <li><i class="bi bi-rss me-2"></i><a href="/feed.xml">RSS feed</a> of the top topics - the easiest way to follow along.</li>
+                        <li><i class="bi bi-file-earmark-code me-2"></i><a href="/sitemap.xml">sitemap.xml</a> for every page on the site.</li>
+                        <li><i class="bi bi-file-earmark-text me-2"></i><a href="/robots.txt">robots.txt</a> tells crawlers what to skip.</li>
+                        <li><i class="bi bi-envelope me-2"></i><a href="/newsletter">The weekly briefing</a> - the same data, once a week, in your inbox.</li>
+                    </ul>
+                </div>
+
+                @* Developer-facing affiliate placements, rendered only when they are
+                   explicitly configured for the "api" page key. *@
+                <partial name="_AffiliateSlots" model="@(AffiliateSettings.Value.ForPage("api").ToList())" />
+            </div>
+        </div>
+    </div>
+</section>

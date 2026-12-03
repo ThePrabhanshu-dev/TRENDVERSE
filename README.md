@@ -33,6 +33,8 @@ A premium, futuristic **3D trending-topics discovery** web application built wit
 - [Security & performance](#-security--performance)
 - [Testing](#-testing)
 - [Deployment](#-deployment)
+- [Front-end assets](#-front-end-assets)
+- [Growth & monetization](#-growth--monetization)
 - [Contact](#-contact)
 - [License & credits](#-license--credits)
 
@@ -94,6 +96,13 @@ The site is running publicly through a Cloudflare quick tunnel:
 - **Privacy Policy** — plain-language explanation of what the site does and does not collect.
 - **Contact Us** — direct phone, e-mail, WhatsApp and GitHub details for the creator, backed by
   `Person` structured data for search engines.
+- **Support** — a UPI tip page with the payment address, a copy button, a `upi://pay` deep link and
+  a scannable QR code, plus UPI cards on the home page and in the Contact sidebar.
+- **Trending Today** — `/trending/today`, a dated hub ("Trending in India Today — 1 December 2026")
+  targeting the highest-intent query in this niche, with a stable URL, a dated `<time>` heading,
+  the published rank/search-volume badges and a plain-English explanation of how the list is built.
+- **RSS feed** — `/feed.xml` publishes the current top 40 topics so readers, aggregators and news
+  bots can subscribe.
 
 ### UI / UX
 - Premium dark theme by default with a full **light mode** toggle (persisted in `localStorage`).
@@ -107,7 +116,9 @@ The site is running publicly through a Cloudflare quick tunnel:
 - Clean MVC + Web API architecture with DI, async I/O and structured logging.
 - `IMemoryCache` snapshot (5 min TTL) + background `BackgroundService` that warms and refreshes the snapshot every 4 minutes.
 - Graceful degradation: a failing source is logged and skipped; if every source fails the app falls back to clearly-labelled **sample data**.
-- **Live visitor counter** — anonymous in-memory stats (visitors today, online now, total visitors, page views today) shown as a pulsing "online" pill in the header and a stats panel in the footer, refreshed every 30 s from `GET /api/stats`. Visitors are identified by a truncated SHA-256 hash of IP + user agent, so no raw address or personal data is ever stored and no cookie is needed.
+- **Live visitor counter** — anonymous stats (visitors today, visitors yesterday, online now, total visitors, page views today) shown as a pulsing "online" pill in the header and a stats panel in the footer, refreshed every 30 s from `GET /api/stats`. Visitors are identified by a truncated SHA-256 hash of IP + user agent, so no raw address or personal data is ever stored and no cookie is needed. Requests whose user agent matches a known crawler/bot signature (`BotUserAgent.IsBot`) are ignored, so automated traffic does not inflate the counts. The snapshot is written to `App_Data/visitor-stats.json` (configurable via `VisitorCounter:DataFile`), so today's numbers and the lifetime total survive a restart instead of resetting to zero.
+- **Daily history** — each finished UTC day is archived before the counters roll over, keeping the last 30 days of (page views, unique visitors) in the same snapshot file. This is what makes "how many visitors did the site get yesterday?" answerable: `GET /api/stats` returns `visitorsYesterday` / `pageViewsYesterday` plus the full `dailyHistory` array. Day boundaries are UTC (00:00 UTC = 05:30 IST).
+- **Privacy-friendly analytics (optional)** — a cookieless Umami-compatible tracker, off until `Analytics:ScriptUrl` and `Analytics:WebsiteId` are set in `appsettings.json`. It gives unique visitors, page views, referrers and per-page reporting, honours Do Not Track, and the CSP only widens to its host once it is configured.
 - **Zero database, zero EF Core, zero paid APIs.**
 
 ---
@@ -184,12 +195,54 @@ The `/contact` page is fully configuration driven — edit the `Contact` section
   "Availability": "Open to freelance projects, collaborations and full-time roles.",
   "GitHubProfileUrl": "https://github.com/ThePrabhanshu-dev",
   "GitHubRepoUrl": "https://github.com/ThePrabhanshu-dev/TRENDVERSE",
-  "LinkedInUrl": ""
+  "LinkedInUrl": "",
+  "UpiId": "prabhanshu1432@naviaxis",
+  "UpiPayeeName": "Prabhanshu Shukla"
 }
 ```
 
 Empty values are simply hidden from the page (for example `LinkedInUrl` is currently blank, so no
-LinkedIn card is rendered).
+LinkedIn card is rendered). The same applies to `UpiId`: the `/support` page, the home page support
+section and the Contact sidebar card only render when a UPI address is configured.
+
+### Support payments (UPI)
+
+`/support` turns `Contact:UpiId` into a payment entry point: the address is shown with a
+copy-to-clipboard button, a `upi://pay?pa=…&pn=…&cu=INR` deep link opens any UPI app, and a QR
+code sits beside it. The QR image is generated from the same configuration, so it can never
+drift from the configured address:
+
+```bash
+python tools/generate-upi-qr.py   # rewrites Trendverse.Web/wwwroot/img/upi-qr.png
+```
+
+Tips are voluntary one-off transfers straight to the owner's UPI account — no card details, no
+recurring charge, and nothing on the site is gated behind them.
+
+### Ads (Google AdSense)
+
+Ad support is built in but **switched off by default**. Nothing is rendered, no third-party script
+is loaded and the Content-Security-Policy is not widened until you fill in the publisher id:
+
+```json
+"Ads": {
+  "ClientId": "ca-pub-XXXXXXXXXXXXXXXX",
+  "HomeSlot": "1234567890",
+  "TopicSlot": "0987654321"
+}
+```
+
+When `ClientId` is set, the app:
+
+- loads the AdSense script in `<head>`,
+- renders one responsive unit below the home page Top 10 and one at the top of the topic sidebar
+  (`_AdSlot.cshtml`),
+- adds the AdSense hosts to `script-src`, `img-src`, `connect-src` and `frame-src` in the CSP,
+- serves `/ads.txt` with `google.com, pub-…, DIRECT, f08c47fec0942fa0`.
+
+> AdSense pays out to a **bank account** (NEFT/EFT), not to UPI. UPI is only used by the voluntary
+tips page. Approval also requires a live site on a stable domain — a temporary tunnel URL will not
+be approved.
 
 ### SEO host
 
@@ -215,16 +268,22 @@ TRENDVERSE/
 ├─ README.md
 ├─ Dockerfile
 ├─ render.yaml
-├─ docs/screenshots/          # README imagery
+├─ .github/workflows/ci.yml   # restore, build and test on every push
+├─ docs/
+│  ├─ screenshots/            # README imagery
+│  └─ GROWTH_AND_MONETIZATION.md
+├─ tools/                     # local helper scripts (branding images, UPI QR)
+├─ Trendverse.Tests/          # xUnit test suite
 └─ Trendverse.Web/
    ├─ Program.cs              # DI, security headers, CSP, minimal API endpoints
-   ├─ appsettings.json        # Seo + Contact configuration
+   ├─ appsettings.json        # Seo + Ads + Analytics + Contact configuration
    ├─ Controllers/
    │  ├─ HomeController.cs
    │  ├─ TrendingController.cs
    │  ├─ CategoryController.cs
    │  ├─ SearchController.cs
    │  ├─ ContactController.cs      # /contact - the Contact Us page
+   │  ├─ SupportController.cs      # /support - UPI tips page
    │  └─ Api/TrendverseApiController.cs
    ├─ Filters/
    │  ├─ SeoActionFilter.cs      # per-page <title>/description/canonical/OG
@@ -236,7 +295,7 @@ TRENDVERSE/
    │  ├─ NewsArticle.cs
    │  ├─ TrendingSnapshot.cs
    │  ├─ SearchResult.cs
-   │  └─ ViewModels/           # Home/Search/TopicDetails/Category/Error view models
+   │  └─ ViewModels/           # Home/Search/TopicDetails/Category/Today/Error view models
    ├─ Services/
    │  ├─ Core/
    │  │  ├─ ITrendingService.cs
@@ -249,24 +308,37 @@ TRENDVERSE/
    │  │  ├─ CategoryCatalog.cs    # 18 categories + keyword classifier
    │  │  ├─ ContactOptions.cs     # contact details bound from configuration
    │  │  ├─ VisitorCounter.cs     # in-memory visitors / page views / online-now stats
-   │  │  └─ VisitorIdentity.cs    # anonymous SHA-256 visitor id (no raw IP stored)
+   │  │  ├─ VisitorIdentity.cs    # anonymous SHA-256 visitor id (no raw IP stored)
+   │  │  ├─ VisitorStatsStore.cs  # persists visitor stats across restarts
+   │  │  ├─ BotUserAgent.cs       # crawler/bot user-agent signatures (excluded from counts)
+   │  │  ├─ AdOptions.cs          # AdSense client id + ad slot ids
+   │  │  └─ AnalyticsOptions.cs   # analytics script url + website id
    │  ├─ Feeds/
    │  │  ├─ RssFeedService.cs     # dependency-free RSS / RDF / Atom parser
    │  │  ├─ GoogleTrendsService.cs# ht:approx_traffic + rank parsing
    │  │  ├─ GdeltService.cs       # optional source (GDELT DOC 2.0), fails gracefully
    │  │  └─ FeedSources.cs        # 29 verified live feeds
    │  └─ Seo/                    # SEO metadata, sitemap, structured data
+   │     ├─ ISeoService.cs
+   │     ├─ SeoService.cs
+   │     ├─ SeoUrlBuilder.cs     # canonical path mapping + slug helper
+   │     ├─ SeoMetadata.cs
+   │     ├─ SitemapBuilder.cs
+   │     └─ StructuredDataBuilder.cs
    ├─ Data/sample-topics.json  # offline fallback entries
    ├─ Views/
    │  ├─ Home/ Index, About, Privacy
-   │  ├─ Trending/ Index, Details
+   │  ├─ Trending/ Index, Today, Details
    │  ├─ Category/ Index, All
    │  ├─ Search/ Index
    │  ├─ Contact/ Index          # the Contact Us page
-   │  └─ Shared/ _Layout, _TopicCard, Error
+   │  ├─ Support/ Index          # /support - UPI tips, QR and what support pays for
+   │  └─ Shared/ _Layout, _TopicCard, _SupportCard, _AdSlot, Error
    └─ wwwroot/
+      ├─ favicon.ico
       ├─ css/site.css          # complete design system (dark + light)
       ├─ js/site.js            # theme, nav, search, filters, reveal, share, toast
+      ├─ img/                  # logo, touch icon, OG cover, UPI QR
       └─ lib/                  # local Bootstrap assets (no build step required)
 ```
 
@@ -286,7 +358,7 @@ the same behaviour — pick whichever fits your client.
 | `GET` | `/api/trending/search?query=&category=&sort=` | Search. `sort` = `latest` (default) or `popularity`. |
 | `GET` | `/api/categories` | The 18 categories with live topic counts. |
 | `GET` | `/api/news/latest?count=20` | Most recent articles across all sources. |
-| `GET` | `/api/stats` | Visitor stats: `{ visitorsToday, pageViewsToday, visitorsOnline, totalVisitors, generatedAt }`. |
+| `GET` | `/api/stats` | Visitor stats: `{ visitorsToday, pageViewsToday, visitorsOnline, totalVisitors, visitorsYesterday, pageViewsYesterday, dailyHistory, generatedAt }`. `dailyHistory` holds the archived (page views, unique visitors) of the last 30 UTC days. |
 | `GET` | `/api/v1/...` | Same set, attribute-routed controller version. |
 
 **Example**
@@ -330,7 +402,7 @@ curl "http://localhost:5210/api/trending/top?count=5"
 Search-engine optimisation is built into the app, not bolted on:
 
 - **Clean, pretty URLs** for every page — `/`, `/trending`, `/categories`,
-  `/category/{slug}`, `/topic/{id}`, `/search?query=`, `/about`, `/contact`, `/privacy`.
+  `/category/{slug}`, `/topic/{id}`, `/search?query=`, `/about`, `/contact`, `/support`, `/privacy`.
   Legacy routes (`/Category?slug=…`, `/Trending/Details/{id}`) **301** to the
   canonical URL via `SeoRedirectMiddleware`, with tracking parameters stripped.
 - **Per-page metadata** injected by the global `SeoActionFilter`:
@@ -347,8 +419,14 @@ Search-engine optimisation is built into the app, not bolted on:
   and `Person` (the site owner, on `/contact`).
 - **`/robots.txt`** — allows crawling, explicitly allows `/search`, disallows
   `/api/`, sets `Crawl-delay` and advertises the sitemap.
-- **`/sitemap.xml`** — auto-generated XML sitemap covering the core pages,
-  all 18 category pages and up to 150 topic pages, refreshed as data changes.
+- **`/sitemap.xml`** — auto-generated XML sitemap covering the core pages, all 18 category pages
+  and up to 150 topic pages, with an honest `lastmod` taken from the freshest story so crawlers
+  recrawl the live listings.
+- **`/feed.xml`** — RSS 2.0 feed of the top 40 topics, advertised through a
+  `<link rel="alternate" type="application/rss+xml">` tag on every page.
+- **Per-page share images** — topic pages use the story's own HTTPS thumbnail for
+  `og:image`/`twitter:image` (falling back to the branded cover), which is what makes cards and
+  Google Discover entries clickable.
 - **Proxy-aware absolute URLs** — canonical, OG, JSON-LD and sitemap URLs honour
   `X-Forwarded-Proto` / `X-Forwarded-Host`, so they are correct behind a CDN or
   reverse proxy. Set `Seo:SiteUrl` in `appsettings.json` to pin the production host.
@@ -393,12 +471,20 @@ whose entries are labelled `SAMPLE` and link to internal category pages.
 - Razor auto-encodes all output; user input is validated and length-limited (search ≤ 120 chars).
 - **No secrets, API keys or connection strings** are required or stored in the repository.
 - **No database and no personal data** — contact details are published by the owner on the
-  Contact Us page; visitors are never tracked with cookies or stored records.
+  Contact Us page; visitors are never tracked with cookies, and the visitor counter keeps only an
+  anonymous truncated hash (never an IP address or user agent).
+- Payment details never touch the app: the UPI address is static configuration and the payment
+  happens inside the visitor's own banking app, so no card, bank or UPI credential is collected.
 - `IMemoryCache` + a shared background refresh means each source is fetched at most once per cycle.
 - `async`/`await` throughout, parallel source fetching with `Task.WhenAll`.
 - `loading="lazy"` on images, `defer` on scripts, CSS custom properties instead of a CSS framework
   for the custom design system.
 - Response caching enabled, static files served with long-lived cache headers.
+- **Brotli + gzip response compression** for HTML, CSS, JS and JSON.
+- The two custom assets (`site.css`, `site.js`) are **minified** in production and served with
+  cache-busting hashes (`asp-append-version`).
+- API responses send `Cache-Control: public, max-age=60` so a CDN can absorb bursts; the stats
+  and health endpoints are `no-store`.
 
 ---
 
@@ -406,7 +492,7 @@ whose entries are labelled `SAMPLE` and link to internal category pages.
 
 ```bash
 dotnet build            # 0 warnings, 0 errors
-dotnet test             # 248 tests covering feeds, SEO, controllers, middleware and services
+dotnet test             # 271 tests covering feeds, SEO, controllers, middleware and services
 dotnet run --project Trendverse.Web
 ```
 
@@ -450,6 +536,9 @@ cloudflared tunnel --url http://localhost:5210
 This prints a temporary `https://<random>.trycloudflare.com` URL — handy for sharing the
 site instantly while keeping it on your own machine.
 
+If `cloudflared` is not installed globally, drop the Windows binary in `tools/` (it is
+git-ignored) and run `tools\cloudflared.exe tunnel --url http://localhost:5210` instead.
+
 ### Any other .NET host
 
 ```bash
@@ -460,7 +549,47 @@ dotnet publish Trendverse.Web -c Release -o ./publish
 ### GitHub Actions CI
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) restores, builds and runs the
-full test suite on every push and pull request to `main`.
+full test suite on every push and pull request to `main`. A second job verifies that the
+committed minified assets match their sources.
+
+### Uptime pinger (keeps free instances awake)
+
+[`.github/workflows/keep-alive.yml`](.github/workflows/keep-alive.yml) pings
+`https://your-domain.in/api/health` every 10 minutes, so a free Render instance never sleeps
+and the first visitor does not eat a 30-second cold start. It also works as an uptime monitor —
+the job turns red if the endpoint stops answering.
+
+Setup: GitHub → **Settings → Secrets and variables → Actions → New repository secret** →
+`SITE_URL` = your live URL.
+
+---
+
+## 🎨 Front-end assets
+
+The custom design system lives in `Trendverse.Web/wwwroot/css/site.css` and
+`Trendverse.Web/wwwroot/js/site.js`. Production serves the minified builds; development serves
+the readable sources so edits show up immediately.
+
+```bash
+npm install                 # once - installs the minifiers
+npm run build:assets        # regenerate site.min.css / site.min.js
+npm run check:assets        # verify the committed minified files are in sync (CI runs this)
+```
+
+CI fails the build if you edit a source file without regenerating the minified version.
+
+---
+
+## 📈 Growth & monetization
+
+[`docs/GROWTH_AND_MONETIZATION.md`](docs/GROWTH_AND_MONETIZATION.md) is the playbook for getting
+traffic and earning from it: a permanent domain and Search Console setup, the content that
+actually ranks for a trends site, distribution channels, and the realistic income ladder from UPI
+tips to AdSense and affiliates.
+
+[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) is the step-by-step launch checklist — domain,
+Cloudflare, Search Console, Bing, sitemap, uptime pinger, newsletter provider, AdSense, affiliates
+and the 30-day routine.
 
 ---
 

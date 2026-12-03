@@ -1,0 +1,43 @@
+@model Trendverse.Web.Services.Core.ContactOptions
+@{
+    var upiId = Model.UpiId?.Trim();
+    var payee = string.IsNullOrWhiteSpace(Model.UpiPayeeName) ? "TRENDVERSE" : Model.UpiPayeeName.Trim();
+    var upiLink = string.IsNullOrEmpty(upiId)
+        ? string.Empty
+        : "upi://pay?pa=" + Uri.EscapeDataString(upiId)
+          + "&pn=" + Uri.EscapeDataString(payee)
+          + "&cu=INR"
+          + "&tn=" + Uri.EscapeDataString("Support TRENDVERSE");
+}
+
+@* Shown only after the visitor has opened several topics - the "moment of value".
+   The reveal itself is handled by site.js (data-support-prompt); this partial renders
+   the markup only when a UPI address is configured. *@
+@if (!string.IsNullOrEmpty(upiId))
+{
+    <div class="tv-glass p-4 tv-support-prompt" data-support-prompt hidden>
+        <span class="tv-eyebrow">You have got some value out of this</span>
+        <h2 class="tv-section-title mb-2 mt-2" style="font-size:1.15rem;">
+            TRENDVERSE is free because a few people chip in
+        </h2>
+        <p class="tv-muted mb-3" style="font-size:.9rem;">
+            No ads, no paywall, no account. Hosting, feed bandwidth and bug fixes are paid for out of
+            pocket — any amount you like keeps the site free for everyone.
+        </p>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a class="tv-btn tv-btn--primary" href="@upiLink">
+                <i class="bi bi-phone"></i> Tip with any UPI app
+            </a>
+            <button class="tv-btn" type="button" data-copy-value="@upiId"
+                    aria-label="Copy the UPI ID @upiId">
+                <i class="bi bi-clipboard"></i> <span data-copy-label>Copy UPI ID</span>
+            </button>
+            <a class="tv-btn" href="/support">Why support?</a>
+        </div>
+
+        <p class="tv-faint mt-3 mb-0" style="font-size:.78rem;">
+            Voluntary tip, sent straight to the owner's UPI. Nothing is unlocked and nothing recurs.
+        </p>
+    </div>
+}

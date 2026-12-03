@@ -12,5 +12,13 @@ public sealed class CategoryInfo
     public required string Gradient { get; init; }
     public required string Accent { get; init; }
     public required string Glyph { get; init; }
+
+    /// <summary>
+    /// Editorial introduction for the category (roughly 100-150 words). Copy lives in
+    /// <see cref="Trendverse.Web.Services.Content.CategoryContent"/> so it can be edited
+    /// without touching the category metadata.
+    /// </summary>
+    public string? Intro { get; init; }
+
     public int TopicCount { get; set; }
 }

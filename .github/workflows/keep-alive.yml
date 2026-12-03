@@ -1,0 +1,45 @@
+name: Uptime Pinger
+
+# Free Render instances sleep after ~15 minutes of inactivity, which means a cold
+# start on the first visitor of the day. This workflow pings /api/health on a
+# schedule so the instance stays warm, and doubles as the uptime monitor:
+# if the endpoint stops answering, the job goes red.
+#
+# Configure the target once:
+#   GitHub -> Settings -> Secrets and variables -> Actions -> New repository secret
+#   SITE_URL = https://your-domain.in   (or https://<name>.onrender.com)
+
+on:
+  schedule:
+    # Every 10 minutes (GitHub's scheduler can be delayed under load, which is fine).
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    name: Ping /api/health
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Ping health endpoint
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+        run: |
+          set -euo pipefail
+          BASE="${SITE_URL:-}"
+          if [ -z "$BASE" ]; then
+            echo "SITE_URL secret is not set - skipping the ping."
+            echo "Set it under Settings -> Secrets and variables -> Actions."
+            exit 0
+          fi
+          BASE="${BASE%/}"
+          echo "Pinging $BASE/api/health"
+          HTTP_CODE=$(curl -sS -o /tmp/health.json -w '%{http_code}' --max-time 20 "$BASE/api/health")
+          echo "HTTP $HTTP_CODE"
+          cat /tmp/health.json
+          echo
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "Health endpoint returned $HTTP_CODE (expected 200)."
+            exit 1
+          fi

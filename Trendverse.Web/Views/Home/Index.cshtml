@@ -1,4 +1,8 @@
-﻿@model Trendverse.Web.Models.ViewModels.HomeViewModel
+﻿@using Microsoft.Extensions.Options
+@using Trendverse.Web.Services.Core
+@model Trendverse.Web.Models.ViewModels.HomeViewModel
+@inject IOptions<ContactOptions> ContactAccessor
+@inject IOptions<AdOptions> AdAccessor
 @{
     ViewData["Title"] = "Discover What's Trending Around You";
     ViewData["MetaDescription"] = "TRENDVERSE discovers what's trending around you — explore the topics, ideas and stories shaping the world, aggregated live from free public sources.";
@@ -92,7 +96,10 @@
                 <h2 class="tv-section-title mb-1">Trending Now</h2>
                 <p class="tv-section-sub mb-0">Fresh topics surfacing across every connected source.</p>
             </div>
-            <a class="tv-btn" href="/trending">See all <i class="bi bi-arrow-right"></i></a>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="tv-btn" href="/trending/today"><i class="bi bi-calendar3"></i> Today's list</a>
+                <a class="tv-btn" href="/trending">See all <i class="bi bi-arrow-right"></i></a>
+            </div>
         </div>
 
         <div class="row g-4" data-live-grid>
@@ -159,6 +166,10 @@
         </div>
     </div>
 </section>
+
+<div class="container">
+    <partial name="_AdSlot" model="AdAccessor.Value.HomeSlot" />
+</div>
 
 <!-- ============ MOST POPULAR ============ -->
 <section class="py-5">
@@ -267,6 +278,34 @@
     </div>
 </section>
 
+<!-- ============ SUPPORT ============ -->
+@if (!string.IsNullOrWhiteSpace(ContactAccessor.Value.UpiId))
+{
+    <section class="py-5">
+        <div class="container">
+            <div class="row g-4 g-lg-5 align-items-center">
+                <div class="col-12 col-lg-6 tv-reveal">
+                    <span class="tv-eyebrow">Independent</span>
+                    <h2 class="tv-section-title mb-2">Free to use, funded by readers</h2>
+                    <p class="tv-section-sub">
+                        TRENDVERSE has no paywall, no login and no trackers. If it saved you a few minutes
+                        today, you can drop a tip over UPI — it is instant, it is optional, and it goes
+                        straight to the person who runs the site.
+                    </p>
+                    <ul class="tv-muted mb-0" style="line-height:1.95;font-size:.93rem;">
+                        <li><i class="bi bi-check2-circle me-2"></i>Any amount, one time — no subscription</li>
+                        <li><i class="bi bi-check2-circle me-2"></i>Works with every UPI app in India</li>
+                        <li><i class="bi bi-check2-circle me-2"></i>Nothing on the site becomes paid</li>
+                    </ul>
+                </div>
+                <div class="col-12 col-lg-6 tv-reveal">
+                    <partial name="_SupportCard" model="ContactAccessor.Value" />
+                </div>
+            </div>
+        </div>
+    </section>
+}
+
 <!-- ============ NEWSLETTER ============ -->
 <section class="py-5">
     <div class="container">
@@ -281,14 +320,19 @@
                     </p>
                 </div>
                 <div class="col-12 col-lg-5">
-                    <form class="tv-newsletter__form" data-newsletter-form novalidate>
+                    <form class="tv-newsletter__form" data-newsletter-form data-newsletter-endpoint="/newsletter/subscribe" novalidate>
                         <label class="visually-hidden" for="newsletterEmail">Email address</label>
                         <input class="tv-newsletter__input" id="newsletterEmail" type="email" name="email"
                                placeholder="you@example.com" required autocomplete="email" />
+                        <input type="hidden" name="source" value="home" />
+                        @* Honeypot - hidden from people, tempting for bots. *@
+                        <input class="tv-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
                         <button class="tv-newsletter__btn" type="submit">Subscribe</button>
                     </form>
+                    <p class="tv-newsletter__status" data-newsletter-status role="status" aria-live="polite"></p>
                     <p class="tv-faint mt-2 mb-0" style="font-size:.78rem;">
-                        Front-end demo only — no emails are sent and nothing is stored on a server.
+                        One e-mail a week. No spam, no resale, one click to leave.
+                        Prefer to browse first? Try the <a href="/trending">live trending feed</a>.
                     </p>
                 </div>
             </div>

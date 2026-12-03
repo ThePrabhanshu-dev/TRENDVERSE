@@ -76,8 +76,13 @@ secrets.json
 
 ## Local runtime artifacts
 Data/*.cache.json
+App_Data/
+visitor-stats.json
+visitor-stats.json.tmp
 logs/
 *.log
+*.out.log
+*.err.log
 app.err
 app.log
 tunnel.err
@@ -87,6 +92,9 @@ porttest.log
 *.db
 *.db-shm
 *.db-wal
+
+## Tooling metadata (not part of the project)
+.freebuff/
 
 ## Local publish output
 publish/

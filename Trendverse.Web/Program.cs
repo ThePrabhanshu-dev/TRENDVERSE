@@ -1,14 +1,17 @@
 using System.Net.Http.Headers;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.ResponseCompression;
 using Trendverse.Web.Filters;
 using Trendverse.Web.Services.Core;
 using Trendverse.Web.Services.Feeds;
 using Trendverse.Web.Services.Seo;
 
+var contentRoot = ResolveContentRoot();
+
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
     Args = args,
-    ContentRootPath = ResolveContentRoot()
+    ContentRootPath = contentRoot
 });
 
 /// <summary>
@@ -71,6 +74,53 @@ builder.Services.Configure<SeoOptions>(builder.Configuration.GetSection("Seo"));
 
 // Contact details shown on the Contact Us page.
 builder.Services.Configure<ContactOptions>(builder.Configuration.GetSection("Contact"));
+
+// Affiliate placements. Off by default: a slot is only ever rendered when the owner has
+// explicitly listed it, and every rendered slot carries a visible disclosure.
+builder.Services.Configure<AffiliateOptions>(builder.Configuration.GetSection("Affiliate"));
+
+// Sponsored category sections. Off by default, and never changes which topics are ranked.
+builder.Services.Configure<SponsorOptions>(builder.Configuration.GetSection("Sponsor"));
+
+// Supporters wall. The list holds a display name and an optional short message - nothing else.
+builder.Services.Configure<SupportersOptions>(builder.Configuration.GetSection("Supporters"));
+
+var supportersFile = builder.Configuration["Supporters:DataFile"];
+if (string.IsNullOrWhiteSpace(supportersFile))
+{
+    supportersFile = Path.Combine(contentRoot, "App_Data", "supporters.json");
+}
+
+builder.Services.AddSingleton<ISupportersStore>(sp => new FileSupportersStore(
+    supportersFile,
+    sp.GetRequiredService<ILogger<FileSupportersStore>>()));
+
+builder.Services.AddSingleton<ISupportersService, SupportersService>();
+
+// Weekly newsletter. Signups are written to a small JSON file so the list survives a
+// restart, and - when a provider is configured - forwarded to Buttondown or Brevo.
+builder.Services.Configure<NewsletterOptions>(builder.Configuration.GetSection("Newsletter"));
+
+var newsletterFile = builder.Configuration["Newsletter:DataFile"];
+if (string.IsNullOrWhiteSpace(newsletterFile))
+{
+    newsletterFile = Path.Combine(contentRoot, "App_Data", "newsletter-subscribers.json");
+}
+
+builder.Services.AddSingleton<INewsletterStore>(sp => new FileNewsletterStore(
+    newsletterFile,
+    sp.GetRequiredService<ILogger<FileNewsletterStore>>()));
+
+builder.Services.AddSingleton<ISignupThrottle, SignupThrottle>();
+builder.Services.AddSingleton<INewsletterService, NewsletterService>();
+
+// Google AdSense. Empty by default, which keeps ads, the AdSense script and the
+// widened Content-Security-Policy completely off until a publisher id is configured.
+builder.Services.Configure<AdOptions>(builder.Configuration.GetSection("Ads"));
+
+// Privacy-friendly, cookieless page analytics (Umami-compatible). Empty by default, which
+// keeps the tracker script out of every page and leaves the CSP untouched.
+builder.Services.Configure<AnalyticsOptions>(builder.Configuration.GetSection("Analytics"));
 builder.Services.AddSingleton<ISeoService, SeoService>();
 
 builder.Services.AddMemoryCache(options =>
@@ -79,6 +129,24 @@ builder.Services.AddMemoryCache(options =>
 });
 
 builder.Services.AddResponseCaching();
+
+// Brotli + Gzip for the HTML, JSON, XML and CSS/JS the site serves. The feeds and the
+// trend data are the bulk of the page weight, so compressing them is the cheapest
+// Core Web Vitals win available. HTTPS is included because the site is always served
+// over TLS in production (behind Cloudflare or the platform's own proxy).
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+    options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(new[]
+    {
+        "application/json",
+        "application/xml",
+        "application/rss+xml",
+        "image/svg+xml"
+    });
+});
 
 // Outbound HTTP clients for the live data sources.
 builder.Services.AddHttpClient("rss", client =>
@@ -106,6 +174,12 @@ builder.Services.AddHttpClient("gdelt", client =>
     client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 });
 
+// Newsletter provider forwarding (Buttondown / Brevo).
+builder.Services.AddHttpClient("newsletter", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(15);
+});
+
 // All data services depend only on singletons (IHttpClientFactory, IMemoryCache,
 // IWebHostEnvironment, ILogger) so they can safely be singletons as well. This also
 // lets the hosted refresh worker consume ITrendingService without a scope.
@@ -118,9 +192,40 @@ builder.Services.AddSingleton<ITrendingService, TrendingService>();
 builder.Services.AddSingleton<INewsService, NewsService>();
 builder.Services.AddHostedService<TrendingRefreshService>();
 
-// Visitor counter. Kept in memory on purpose: the project has no database, and
-// the counters are meant to be a live snapshot of the current session.
-builder.Services.AddSingleton<IVisitorCounter, VisitorCounter>();
+// Visitor counter. The live counters stay in memory (the project has no database), but the
+// snapshot is written to a small JSON file so today's numbers and the lifetime total survive
+// a restart instead of resetting to zero.
+var visitorStatsFile = builder.Configuration["VisitorCounter:DataFile"];
+if (string.IsNullOrWhiteSpace(visitorStatsFile))
+{
+    visitorStatsFile = Path.Combine(contentRoot, "App_Data", "visitor-stats.json");
+}
+
+builder.Services.AddSingleton<IVisitorStatsStore>(sp => new FileVisitorStatsStore(
+    visitorStatsFile,
+    sp.GetRequiredService<ILogger<FileVisitorStatsStore>>()));
+
+// Trend history. Every live snapshot is folded into a small daily record so the weekly
+// roundup can show what the site itself observed over seven days - the one place where
+// the numbers belong to TRENDVERSE rather than to an upstream source.
+var trendHistoryFile = builder.Configuration["TrendHistory:DataFile"];
+if (string.IsNullOrWhiteSpace(trendHistoryFile))
+{
+    trendHistoryFile = Path.Combine(contentRoot, "App_Data", "trend-history.json");
+}
+
+builder.Services.AddSingleton<ITrendHistoryStore>(sp => new FileTrendHistoryStore(
+    trendHistoryFile,
+    sp.GetRequiredService<ILogger<FileTrendHistoryStore>>()));
+
+builder.Services.AddSingleton(TimeProvider.System);
+
+builder.Services.AddSingleton<IWeeklyRoundupService, WeeklyRoundupService>();
+
+builder.Services.AddSingleton<IVisitorCounter>(sp => new VisitorCounter(
+    TimeProvider.System,
+    sp.GetRequiredService<IVisitorStatsStore>(),
+    sp.GetRequiredService<ILogger<VisitorCounter>>()));
 
 builder.Services.AddHsts(options => options.MaxAge = TimeSpan.FromDays(365));
 
@@ -136,6 +241,42 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 var app = builder.Build();
 
 // ---------------------------------------------------------------------------
+// Monetisation-aware Content-Security-Policy
+// ---------------------------------------------------------------------------
+// AdSense needs its own hosts in script/img/connect/frame. Those entries are only
+// added when a publisher id exists, so a site without ads keeps the strict policy.
+var adsClientId = builder.Configuration["Ads:ClientId"]?.Trim();
+var adsEnabled = !string.IsNullOrWhiteSpace(adsClientId);
+
+var adHosts = adsEnabled
+    ? " https://pagead2.googlesyndication.com https://*.googlesyndication.com https://adservice.google.com https://*.google.com"
+    : string.Empty;
+
+var adFrameDirective = adsEnabled
+    ? "frame-src https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://*.doubleclick.net; "
+    : string.Empty;
+
+// Privacy-friendly analytics only widens the policy once a tracker is configured. The tracker
+// script and the endpoint it reports to share one origin, so the same host covers both.
+var analytics = new AnalyticsOptions();
+builder.Configuration.GetSection("Analytics").Bind(analytics);
+var analyticsHost = analytics.IsEnabled && !string.IsNullOrWhiteSpace(analytics.ScriptOrigin)
+    ? " " + analytics.ScriptOrigin
+    : string.Empty;
+
+var contentSecurityPolicy =
+    "default-src 'self'; " +
+    "script-src 'self' 'unsafe-inline'" + adHosts + analyticsHost + "; " +
+    "style-src 'self' 'unsafe-inline'; " +
+    "font-src 'self' data:; " +
+    "img-src 'self' data: https:" + adHosts + "; " +
+    "connect-src 'self'" + adHosts + analyticsHost + "; " +
+    adFrameDirective +
+    "frame-ancestors 'self'; " +
+    "base-uri 'self'; " +
+    "form-action 'self'";
+
+// ---------------------------------------------------------------------------
 // Pipeline
 // ---------------------------------------------------------------------------
 if (!app.Environment.IsDevelopment())
@@ -147,8 +288,6 @@ else
 {
     app.UseDeveloperExceptionPage();
 }
-
-app.UseResponseCaching();
 
 // Trust the forwarded headers of the reverse proxy / Cloudflare tunnel. This has to run
 // before the HTTPS redirection so the public scheme (https) is known.
@@ -164,16 +303,43 @@ app.Use(async (context, next) =>
     headers["X-Frame-Options"] = "SAMEORIGIN";
     headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
     headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()";
-    headers["Content-Security-Policy"] =
-        "default-src 'self'; " +
-        "script-src 'self' 'unsafe-inline'; " +
-        "style-src 'self' 'unsafe-inline'; " +
-        "font-src 'self' data:; " +
-        "img-src 'self' data: https:; " +
-        "connect-src 'self'; " +
-        "frame-ancestors 'self'; " +
-        "base-uri 'self'; " +
-        "form-action 'self'";
+    headers["Content-Security-Policy"] = contentSecurityPolicy;
+
+    await next();
+});
+
+// Caching and compression. Both sit outside the static-file and MVC pipeline so HTML,
+// JSON, XML, CSS and JS are all served with Brotli (or Gzip) when the client supports it.
+//
+// The order matters: compression is the outer wrapper, so the response cache stores the
+// canonical uncompressed body and every response - cached or freshly generated - is
+// compressed on the way out. The reverse order would cache a Brotli body and then serve
+// it to a client that only understands Gzip.
+app.UseResponseCompression();
+app.UseResponseCaching();
+
+// The JSON API is public, read-only and changes at most every few minutes, so it can be
+// cached by the browser, by the server and by any CDN in front of the site. The live
+// counters and the health check are the exception - they must always be fresh.
+//
+// The header is written before the endpoint runs, because the response caching middleware
+// reads it when the response is complete.
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path.Value ?? string.Empty;
+
+    if (path.StartsWith("/api/", StringComparison.OrdinalIgnoreCase))
+    {
+        if (path.StartsWith("/api/stats", StringComparison.OrdinalIgnoreCase) ||
+            path.StartsWith("/api/health", StringComparison.OrdinalIgnoreCase))
+        {
+            context.Response.Headers.CacheControl = "no-store";
+        }
+        else
+        {
+            context.Response.Headers.CacheControl = "public, max-age=60";
+        }
+    }
 
     await next();
 });
@@ -311,6 +477,9 @@ app.MapGet("/api/stats", (IVisitorCounter counter) =>
         pageViewsToday = stats.PageViewsToday,
         visitorsOnline = stats.VisitorsOnline,
         totalVisitors = stats.TotalVisitors,
+        visitorsYesterday = stats.VisitorsYesterday,
+        pageViewsYesterday = stats.PageViewsYesterday,
+        dailyHistory = stats.DailyHistory,
         generatedAt = stats.GeneratedAt
     });
 })
@@ -328,5 +497,29 @@ app.MapGet("/sitemap.xml", async (ISeoService seo, CancellationToken ct) =>
     Results.Text(await seo.BuildSitemapXmlAsync(ct), "application/xml; charset=utf-8"))
     .AllowAnonymous()
     .WithName("SitemapXml");
+
+// RSS feed: lets feed readers, aggregators and news bots subscribe to the live list.
+app.MapGet("/feed.xml", async (ISeoService seo, CancellationToken ct) =>
+    Results.Text(await seo.BuildFeedXmlAsync(ct), "application/rss+xml; charset=utf-8"))
+    .AllowAnonymous()
+    .WithName("RssFeed");
+
+// ads.txt authorises Google to sell inventory for this site. It is only served once a
+// publisher id is configured - an empty or wrong ads.txt can block ad serving entirely.
+app.MapGet("/ads.txt", (IConfiguration configuration) =>
+{
+    var clientId = configuration["Ads:ClientId"]?.Trim();
+
+    if (string.IsNullOrWhiteSpace(clientId))
+        return Results.NotFound();
+
+    var publisherId = clientId.StartsWith("ca-", StringComparison.OrdinalIgnoreCase)
+        ? clientId[3..]
+        : clientId;
+
+    return Results.Text($"google.com, {publisherId}, DIRECT, f08c47fec0942fa0\n", "text/plain; charset=utf-8");
+})
+    .AllowAnonymous()
+    .WithName("AdsTxt");
 
 app.Run();

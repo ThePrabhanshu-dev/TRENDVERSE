@@ -30,6 +30,34 @@ internal static class TestSeo
     }
 }
 
+/// <summary>
+/// Records the snapshots handed to it, so tests can assert that the refresh worker folds
+/// what it observed into the weekly roundup history.
+/// </summary>
+internal sealed class StubWeeklyRoundupService : IWeeklyRoundupService
+{
+    private readonly List<TrendingSnapshot> _recorded = new();
+
+    public IReadOnlyList<TrendingSnapshot> Recorded => _recorded;
+
+    public WeeklyRoundup Roundup { get; set; } = new()
+    {
+        StartDay = "2026-01-01",
+        EndDay = "2026-01-07",
+        DaysWithData = 0,
+        SnapshotCount = 0,
+        TopicCount = 0
+    };
+
+    public Task RecordAsync(TrendingSnapshot snapshot, CancellationToken ct = default)
+    {
+        _recorded.Add(snapshot);
+        return Task.CompletedTask;
+    }
+
+    public WeeklyRoundup Build(int days = 7) => Roundup;
+}
+
 /// <summary>Counts how often the background refresh worker polled for a snapshot.</summary>
 internal sealed class CountingTrendingService : ITrendingService
 {

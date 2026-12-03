@@ -1,0 +1,152 @@
+@model Trendverse.Web.Models.ViewModels.WeeklyRoundupViewModel
+@{
+    var roundup = Model.Roundup;
+    var maxDays = roundup.Entries.Count > 0 ? roundup.Entries.Max(e => e.DaysSeen) : 1;
+    ViewData["Title"] = $"Weekly Roundup - what TRENDVERSE saw ({roundup.StartDay} to {roundup.EndDay})";
+}
+
+<section class="tv-page-head">
+    <div class="container">
+        <div class="tv-breadcrumb">
+            <a href="/">Home</a> / <a href="/trending">Trending</a> / Weekly roundup
+        </div>
+
+        <h1 class="tv-display tv-section-title mb-2">This week on TRENDVERSE</h1>
+
+        <p class="tv-section-sub mb-2">
+            <i class="bi bi-calendar-week"></i>
+            <time datetime="@roundup.StartDay">@roundup.StartDay</time>
+            <span class="tv-faint">to</span>
+            <time datetime="@roundup.EndDay">@roundup.EndDay</time>
+        </p>
+
+        <p class="tv-faint mb-0" style="font-size:.82rem;">
+            @roundup.TopicCount topic@(roundup.TopicCount == 1 ? "" : "s") recorded ·
+            @roundup.DaysWithData day@(roundup.DaysWithData == 1 ? "" : "s") with data ·
+            @roundup.SnapshotCount snapshot@(roundup.SnapshotCount == 1 ? "" : "s") folded in
+        </p>
+    </div>
+</section>
+
+<section class="pb-5">
+    <div class="container">
+        @if (!Model.HasData)
+        {
+            <div class="tv-glass tv-empty">
+                <div class="tv-empty__icon"><i class="bi bi-calendar-x"></i></div>
+                <h2>The week is still being recorded</h2>
+                <p>
+                    TRENDVERSE folds every live snapshot it builds into a daily record. The roundup
+                    appears here as soon as the first snapshot of the week has been stored - it is
+                    never back-filled with estimates.
+                </p>
+                <a class="tv-btn tv-btn--primary" href="/trending">See today's live list</a>
+            </div>
+        }
+        else
+        {
+            <div class="row g-4">
+                <div class="col-12 col-lg-8">
+                    <div class="tv-glass p-4 mb-4">
+                        <h2 class="tv-section-title mb-1" style="font-size:1.25rem;">Topics that kept showing up</h2>
+                        <p class="tv-faint mb-4" style="font-size:.82rem;">
+                            The bar is the number of days of the week the topic appeared in a snapshot.
+                            Longer bar = it kept coming back.
+                        </p>
+
+                        @foreach (var entry in roundup.Entries)
+                        {
+                            var width = Math.Max(8, (int)Math.Round(entry.DaysSeen * 100.0 / Math.Max(1, maxDays)));
+                            <div class="tv-bar-row">
+                                <a class="tv-bar-row__label" href="/topic/@entry.Slug">@entry.Title</a>
+                                <div class="tv-bar" role="img"
+                                     aria-label="@entry.Title appeared on @entry.DaysSeen of @roundup.DaysWithData days with data">
+                                    <span class="tv-bar__fill" style="width:@width%"></span>
+                                </div>
+                                <span class="tv-bar-row__value">@entry.DaysSeen day@(entry.DaysSeen == 1 ? "" : "s")</span>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="tv-glass p-4">
+                        <h2 class="tv-section-title mb-3" style="font-size:1.25rem;">Every topic recorded</h2>
+                        <div class="table-responsive">
+                            <table class="tv-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Topic</th>
+                                        <th scope="col">Category</th>
+                                        <th scope="col">Days seen</th>
+                                        <th scope="col">Snapshots</th>
+                                        <th scope="col">Publishers</th>
+                                        <th scope="col">Source signal</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var entry in roundup.Entries)
+                                    {
+                                        <tr>
+                                            <td><a href="/topic/@entry.Slug">@entry.Title</a></td>
+                                            <td><a href="/category/@entry.CategorySlug" class="tv-faint">@entry.Category</a></td>
+                                            <td class="tv-mono">@entry.DaysSeen</td>
+                                            <td class="tv-mono">@entry.SnapshotCount</td>
+                                            <td class="tv-mono">@entry.PublisherCount</td>
+                                            <td>
+                                                @if (entry.BestRank.HasValue)
+                                                {
+                                                    <span class="tv-badge tv-badge--rank">Best rank #@entry.BestRank</span>
+                                                }
+                                                @if (!string.IsNullOrWhiteSpace(entry.Traffic))
+                                                {
+                                                    <span class="tv-badge tv-badge--trend">@entry.Traffic searches</span>
+                                                }
+                                                @if (!entry.BestRank.HasValue && string.IsNullOrWhiteSpace(entry.Traffic))
+                                                {
+                                                    <span class="tv-faint" style="font-size:.78rem;">none published</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <aside class="col-12 col-lg-4">
+                    <div class="tv-glass p-4 tv-reveal mb-4">
+                        <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">Where the week went</h2>
+                        @foreach (var category in roundup.Categories)
+                        {
+                            <div class="tv-statline">
+                                <a href="/category/@category.Slug">@category.Name</a>
+                                <span class="tv-mono tv-faint">@category.TopicCount topic@(category.TopicCount == 1 ? "" : "s") · @category.ActiveDays day@(category.ActiveDays == 1 ? "" : "s")</span>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="tv-glass p-4 tv-reveal mb-4">
+                        <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">Where these numbers come from</h2>
+                        <p class="tv-muted mb-0" style="font-size:.9rem;line-height:1.7;">
+                            <strong>Days seen, snapshots and publishers are TRENDVERSE's own record</strong> -
+                            they count what this site actually observed while it was running. The rank
+                            and search-volume badges are copied unchanged from the source that published
+                            them, and a badge is missing when the source published no such figure.
+                            Nothing on this page is estimated or back-filled.
+                        </p>
+                    </div>
+
+                    <div class="tv-glass p-4 tv-reveal">
+                        <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">Browse by category</h2>
+                        <div class="tv-chips">
+                            @foreach (var category in Model.Categories)
+                            {
+                                <a class="tv-chip" href="/category/@category.Slug">@category.Name</a>
+                            }
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        }
+    </div>
+</section>

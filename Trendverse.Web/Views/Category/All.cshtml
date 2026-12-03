@@ -29,5 +29,27 @@
                 </div>
             }
         </div>
+
+        <div class="tv-all-intros mt-5">
+            <h2 class="tv-h2 mb-3">What each category covers</h2>
+            <p class="tv-section-sub mb-4">
+                Every category on TRENDVERSE is fed by the same public pipeline, but each one covers a
+                different slice of what is trending. Here is what to expect from each page.
+            </p>
+            <div class="row g-4">
+                @foreach (var category in Model)
+                {
+                    if (string.IsNullOrWhiteSpace(category.Intro)) { continue; }
+                    <div class="col-12 col-lg-6">
+                        <article class="tv-glass tv-intro-card h-100">
+                            <h3 class="tv-intro-card__title">
+                                <a href="/category/@category.Slug">@category.Name</a>
+                            </h3>
+                            <p class="tv-intro-card__text">@category.Intro</p>
+                        </article>
+                    </div>
+                }
+            </div>
+        </div>
     </div>
 </section>

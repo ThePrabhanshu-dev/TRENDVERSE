@@ -1,4 +1,7 @@
 ﻿using Microsoft.Extensions.Options;
+using System.Xml.Linq;
+using Trendverse.Web.Models;
+using Trendverse.Web.Services.Content;
 using Trendverse.Web.Services.Core;
 
 namespace Trendverse.Web.Services.Seo;
@@ -103,38 +106,63 @@ public sealed class SeoService : ISeoService
     /// <inheritdoc />
     public async Task<IReadOnlyList<SitemapEntry>> BuildSitemapEntriesAsync(CancellationToken ct = default)
     {
-        var entries = new List<SitemapEntry>
-        {
-            new("/", Priority: 1.0, ChangeFrequency: "hourly"),
-            new("/trending", Priority: 0.9, ChangeFrequency: "hourly"),
-            new("/categories", Priority: 0.8, ChangeFrequency: "weekly"),
-            new("/about", Priority: 0.4, ChangeFrequency: "monthly"),
-            new("/contact", Priority: 0.4, ChangeFrequency: "monthly")
-        };
-
-        foreach (var category in CategoryCatalog.All)
-            entries.Add(new SitemapEntry($"/category/{category.Slug}", Priority: 0.7, ChangeFrequency: "daily"));
+        DateTimeOffset? lastModified = null;
+        IReadOnlyList<TrendingTopic> topics = Array.Empty<TrendingTopic>();
 
         try
         {
-            var topics = await _trendingService.GetTopAsync(150, ct).ConfigureAwait(false);
+            topics = await _trendingService.GetTopAsync(150, ct).ConfigureAwait(false);
 
-            foreach (var topic in topics)
-            {
-                if (string.IsNullOrWhiteSpace(topic.Id))
-                    continue;
-
-                entries.Add(new SitemapEntry(
-                    $"/topic/{SeoUrlBuilder.Slugify(topic.Id)}",
-                    topic.PublishedAt,
-                    "daily",
-                    0.6));
-            }
+            // The freshest item is an honest lastmod for the live listing pages: their
+            // content really does change whenever a new story is published.
+            if (topics.Count > 0)
+                lastModified = topics.Max(t => t.PublishedAt);
         }
         catch (Exception ex)
         {
             // The sitemap must always be served, even if the live data source is temporarily down.
             _logger.LogWarning(ex, "Sitemap topic lookup failed; serving static entries only.");
+        }
+
+        var entries = new List<SitemapEntry>
+        {
+            new("/", lastModified, "hourly", 1.0),
+            new("/trending", lastModified, "hourly", 0.9),
+            new("/trending/today", lastModified, "hourly", 0.9),
+            new("/trending/week", lastModified, "daily", 0.8),
+            new("/categories", lastModified, "daily", 0.8),
+            new("/explainer", lastModified, "weekly", 0.8),
+            new("/about", Priority: 0.4, ChangeFrequency: "monthly"),
+            new("/contact", Priority: 0.4, ChangeFrequency: "monthly"),
+            new("/support", Priority: 0.3, ChangeFrequency: "monthly"),
+            new("/newsletter", Priority: 0.5, ChangeFrequency: "monthly"),
+            new("/supporters", Priority: 0.3, ChangeFrequency: "monthly"),
+            new("/hire", Priority: 0.5, ChangeFrequency: "monthly")
+        };
+
+        // Evergreen explainers: they keep earning traffic on the days nothing is trending.
+        foreach (var explainer in ExplainerCatalog.All)
+        {
+            entries.Add(new SitemapEntry(
+                $"/explainer/{explainer.Slug}",
+                explainer.Updated,
+                "monthly",
+                0.7));
+        }
+
+        foreach (var category in CategoryCatalog.All)
+            entries.Add(new SitemapEntry($"/category/{category.Slug}", lastModified, "hourly", 0.7));
+
+        foreach (var topic in topics)
+        {
+            if (string.IsNullOrWhiteSpace(topic.Id))
+                continue;
+
+            entries.Add(new SitemapEntry(
+                $"/topic/{SeoUrlBuilder.Slugify(topic.Id)}",
+                topic.PublishedAt,
+                "daily",
+                0.6));
         }
 
         return entries;
@@ -145,5 +173,48 @@ public sealed class SeoService : ISeoService
     {
         var entries = await BuildSitemapEntriesAsync(ct).ConfigureAwait(false);
         return SitemapBuilder.Build(SiteUrl, entries);
+    }
+
+    /// <inheritdoc />
+    public async Task<string> BuildFeedXmlAsync(CancellationToken ct = default)
+    {
+        var snapshot = await _trendingService.GetSnapshotAsync(ct).ConfigureAwait(false);
+
+        XNamespace atom = "http://www.w3.org/2005/Atom";
+
+        var channel = new XElement("channel",
+            new XElement("title", $"{SeoMetadata.SiteName} — Trending Now"),
+            new XElement("link", AbsoluteUrl("/")),
+            new XElement("description", "Live trending topics aggregated from public news feeds and Google Trends."),
+            new XElement("language", "en-in"),
+            new XElement("lastBuildDate", snapshot.GeneratedAt.UtcDateTime.ToString("r")),
+            new XElement(atom + "link",
+                new XAttribute("href", AbsoluteUrl("/feed.xml")),
+                new XAttribute("rel", "self"),
+                new XAttribute("type", "application/rss+xml")));
+
+        foreach (var topic in snapshot.Topics.Take(40))
+        {
+            var link = AbsoluteUrl($"/topic/{SeoUrlBuilder.Slugify(topic.Id)}");
+
+            channel.Add(new XElement("item",
+                new XElement("title", topic.Title),
+                new XElement("link", link),
+                new XElement("guid", new XAttribute("isPermaLink", "true"), link),
+                new XElement("pubDate", topic.PublishedAt.UtcDateTime.ToString("r")),
+                new XElement("category", topic.Category),
+                new XElement("description", string.IsNullOrWhiteSpace(topic.Description)
+                    ? $"{topic.Title} — trending in {topic.Category}, via {topic.Source}."
+                    : topic.Description!)));
+        }
+
+        var document = new XDocument(
+            new XDeclaration("1.0", "utf-8", "yes"),
+            new XElement("rss",
+                new XAttribute("version", "2.0"),
+                new XAttribute(XNamespace.Xmlns + "atom", atom),
+                channel));
+
+        return document.ToString();
     }
 }

@@ -18,15 +18,6 @@ public static class SeoUrlBuilder
     public const string Home = "/";
 
     /// <summary>
-    /// Builds the canonical (absolute) URL for a request path + query string.
-    /// </summary>
-    public static string BuildCanonical(string siteUrl, string? path, IReadOnlyDictionary<string, string?>? query = null)
-    {
-        var relative = BuildRelative(path, query);
-        return Absolute(siteUrl, relative);
-    }
-
-    /// <summary>
     /// Builds the canonical path (relative to the site root) for a request path + query string.
     /// Only the parts that identify the resource are kept - volatile query parameters
     /// (sorting, tracking ids, ...) are intentionally dropped.

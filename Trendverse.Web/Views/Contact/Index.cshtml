@@ -169,6 +169,13 @@
             </div>
 
             <div class="col-12 col-lg-4">
+                @if (!string.IsNullOrWhiteSpace(Model.UpiId))
+                {
+                    <div class="tv-reveal mb-4">
+                        <partial name="_SupportCard" model="Model" />
+                    </div>
+                }
+
                 <div class="tv-glass p-4 tv-reveal mb-4">
                     <h3 class="tv-section-title mb-3" style="font-size:1.25rem;">Report an issue</h3>
                     <p class="tv-muted" style="font-size:.92rem;">
@@ -199,6 +206,7 @@
                     <h3 class="tv-section-title mb-3" style="font-size:1.25rem;">Other pages</h3>
                     <ul class="tv-muted mb-0" style="line-height:2;">
                         <li><a href="/about">About TRENDVERSE</a></li>
+                        <li><a href="/support">Support the project</a></li>
                         <li><a href="/privacy">Privacy Policy</a></li>
                         <li><a href="/trending">Trending Now</a></li>
                         <li><a href="/categories">All Categories</a></li>

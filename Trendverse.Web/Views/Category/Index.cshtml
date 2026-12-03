@@ -1,4 +1,5 @@
 ﻿@model Trendverse.Web.Models.ViewModels.CategoryViewModel
+@inject Microsoft.Extensions.Options.IOptions<Trendverse.Web.Services.Core.AffiliateOptions> AffiliateSettings
 
 <section class="tv-page-head">
     <div class="container">
@@ -12,6 +13,11 @@
                 <p class="tv-section-sub mb-0">@Model.Category.Description</p>
             </div>
         </div>
+        @if (!string.IsNullOrWhiteSpace(Model.Category.Intro))
+        {
+            <p class="tv-page-intro mt-4 mb-0">@Model.Category.Intro</p>
+        }
+
         <div class="tv-live-note mt-3">
             <i class="bi bi-clock-history"></i>
             <span>@Model.Topics.Count topic@(Model.Topics.Count == 1 ? "" : "s") tracked</span>
@@ -37,6 +43,19 @@
                 <a class="tv-filter @(category.Slug == Model.Category.Slug ? "is-active" : "")" href="/category/@category.Slug">@category.Name</a>
             }
         </div>
+
+        <details class="tv-glass tv-howpicked mt-4">
+            <summary><i class="bi bi-info-circle"></i> How these topics are picked</summary>
+            <p>@Trendverse.Web.Services.Content.CategoryContent.HowTopicsArePicked</p>
+        </details>
+
+        @* Paid category sponsorship. The strip is only rendered when a sponsor has been
+           configured for this category, and it always says who paid for it. *@
+        <partial name="_SponsorStrip" model="@Model.Category.Slug" />
+
+        @* Contextual affiliate placements (Amazon / Flipkart product cards). Only the
+           slots configured for this category slug are shown. *@
+        <partial name="_AffiliateSlots" model="@(AffiliateSettings.Value.ForCategory(Model.Category.Slug).ToList())" />
 
         @if (Model.Topics.Count == 0)
         {

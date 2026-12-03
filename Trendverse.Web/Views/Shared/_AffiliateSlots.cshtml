@@ -1,0 +1,10 @@
+@model IReadOnlyList<Trendverse.Web.Services.Core.AffiliateSlot>
+@* Renders every configured affiliate slot for a placement. Each slot carries its own
+   disclosure line, so an undisclosed affiliate link can never appear. *@
+@if (Model is { Count: > 0 })
+{
+    foreach (var slot in Model)
+    {
+        <partial name="_AffiliateBlock" model="slot" />
+    }
+}

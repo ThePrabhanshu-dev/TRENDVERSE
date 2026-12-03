@@ -1,0 +1,27 @@
+@model Trendverse.Web.Services.Core.AffiliateSlot
+@inject Microsoft.Extensions.Options.IOptions<Trendverse.Web.Services.Core.AffiliateOptions> AffiliateSettings
+@{
+    var affiliate = AffiliateSettings.Value;
+}
+
+@* Renders nothing unless an affiliate slot is explicitly configured for this page.
+   The disclosure line is always shown with the link - an undisclosed affiliate link
+   breaks Indian consumer-protection rules and the AdSense policy. *@
+@if (affiliate.Enabled && !string.IsNullOrWhiteSpace(Model.Url))
+{
+    <div class="tv-affiliate">
+        <div class="tv-affiliate__icon"><i class="bi @Model.Icon"></i></div>
+        <div class="tv-affiliate__body">
+            <span class="tv-eyebrow">@Model.Name</span>
+            <h3 class="tv-affiliate__title">@Model.Title</h3>
+            <p class="tv-affiliate__desc">@Model.Description</p>
+            <a class="tv-btn tv-btn--primary tv-affiliate__cta"
+               href="@Model.Url" target="_blank" rel="noopener nofollow sponsored">
+                @Model.Cta <i class="bi bi-arrow-up-right"></i>
+            </a>
+        </div>
+    </div>
+    <p class="tv-affiliate__disclosure">
+        <i class="bi bi-info-circle"></i> @affiliate.DisclosureText
+    </p>
+}

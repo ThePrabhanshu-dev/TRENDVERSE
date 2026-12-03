@@ -1,6 +1,12 @@
+@model Trendverse.Web.Services.Core.ContactOptions
+@inject Microsoft.Extensions.Options.IOptions<Trendverse.Web.Services.Core.AffiliateOptions> AffiliateSettings
 @{
     ViewData["Title"] = "About TRENDVERSE";
     ViewData["MetaDescription"] = "TRENDVERSE is a 3D trending topics discovery experience built on ASP.NET Core MVC and Web API on .NET 10, aggregating free public live sources.";
+    var contact = Model;
+    var repoUrl = string.IsNullOrWhiteSpace(contact.GitHubRepoUrl)
+        ? "https://github.com/thePrabhanshu-dev/TRENDVERSE"
+        : contact.GitHubRepoUrl;
 }
 
 <section class="tv-page-head">
@@ -81,10 +87,61 @@
                     <p class="tv-muted" style="font-size:.92rem;">
                         The full source code is available on GitHub.
                     </p>
-                    <a class="tv-btn tv-btn--primary" href="https://github.com/thePrabhanshu-dev/TRENDVERSE" target="_blank" rel="noopener">
+                    <a class="tv-btn tv-btn--primary" href="@repoUrl" target="_blank" rel="noopener">
                         <i class="bi bi-github"></i> View repository
                     </a>
                 </div>
+
+                <div class="tv-glass p-4 tv-reveal mt-4">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.25rem;">Who builds this</h2>
+                    @if (!string.IsNullOrWhiteSpace(contact.OwnerName))
+                    {
+                        <p class="tv-statline">
+                            <span>Name</span>
+                            <strong>@contact.OwnerName</strong>
+                        </p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(contact.Role))
+                    {
+                        <p class="tv-statline">
+                            <span>Role</span>
+                            <strong>@contact.Role</strong>
+                        </p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(contact.Location))
+                    {
+                        <p class="tv-statline">
+                            <span>Based in</span>
+                            <strong>@contact.Location</strong>
+                        </p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(contact.Email))
+                    {
+                        <p class="tv-statline">
+                            <span>Email</span>
+                            <strong><a href="mailto:@contact.Email" class="tv-mono">@contact.Email</a></strong>
+                        </p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(contact.GitHubProfileUrl))
+                    {
+                        <p class="tv-statline">
+                            <span>GitHub</span>
+                            <strong><a href="@contact.GitHubProfileUrl" target="_blank" rel="noopener noreferrer">Profile</a></strong>
+                        </p>
+                    }
+                    <p class="tv-faint mb-0 mt-3" style="font-size:.8rem;line-height:1.65;">
+                        TRENDVERSE is written, deployed and maintained by one person. There is no
+                        editorial team, no content farm and no anonymous account - which is exactly
+                        why every number on this site has a source attached to it.
+                    </p>
+                    <a class="tv-btn mt-3" href="/hire">
+                        <i class="bi bi-briefcase me-1"></i> Work with me
+                    </a>
+                </div>
+
+                @* Developer-facing affiliate placements, rendered only when they are
+                   explicitly configured for the "about" page key. *@
+                <partial name="_AffiliateSlots" model="@(AffiliateSettings.Value.ForPage("about").ToList())" />
             </div>
         </div>
     </div>

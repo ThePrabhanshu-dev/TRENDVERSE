@@ -9,7 +9,11 @@
 **/app.err
 **/tunnel.log
 **/tunnel.err
+**/*.log
 .git/
 .gitignore
 .github/
 docs/
+tools/
+publish/
+.freebuff/

@@ -1,0 +1,136 @@
+@model Trendverse.Web.Services.Core.ContactOptions
+@inject Trendverse.Web.Services.Seo.ISeoService SeoService
+@{
+    var upiId = Model.UpiId?.Trim();
+    var homeUrl = SeoService.AbsoluteUrl("/");
+    var payee = string.IsNullOrWhiteSpace(Model.UpiPayeeName) ? "TRENDVERSE" : Model.UpiPayeeName.Trim();
+    var upiLink = string.IsNullOrEmpty(upiId)
+        ? string.Empty
+        : "upi://pay?pa=" + Uri.EscapeDataString(upiId)
+          + "&pn=" + Uri.EscapeDataString(payee)
+          + "&cu=INR"
+          + "&tn=" + Uri.EscapeDataString("Support TRENDVERSE");
+}
+
+<section class="tv-page-head">
+    <div class="container">
+        <div class="tv-breadcrumb"><a href="/">Home</a> / Support</div>
+        <h1 class="tv-display tv-section-title mb-2">Support TRENDVERSE</h1>
+        <p class="tv-section-sub mb-0">
+            No paywall, no account, no tracking. Just a free site that stays useful when you tip it.
+        </p>
+    </div>
+</section>
+
+<section class="pb-5">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-12 col-lg-7">
+                <div class="tv-glass p-4 p-lg-5 tv-reveal">
+                    <span class="tv-eyebrow">Direct UPI</span>
+                    <h2 class="tv-section-title mb-2 mt-2" style="font-size:1.5rem;">Tip in about ten seconds</h2>
+                    <p class="tv-muted">
+                        Open the payment link on your phone, or copy the UPI ID below into any UPI app
+                        (GPay, PhonePe, Paytm, BHIM, your bank's app). It is a one-off, voluntary amount —
+                        there is nothing to subscribe to and nothing to cancel.
+                    </p>
+
+                    @if (!string.IsNullOrEmpty(upiId))
+                    {
+                        <div class="tv-upi mt-3">
+                            <span class="tv-upi__label">UPI ID</span>
+                            <div class="tv-upi__row">
+                                <span class="tv-upi__id">@upiId</span>
+                                <button class="tv-btn" type="button" data-copy-value="@upiId"
+                                        aria-label="Copy the UPI ID @upiId">
+                                    <i class="bi bi-clipboard"></i> <span data-copy-label>Copy UPI ID</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+                            <a class="tv-btn tv-btn--primary" href="@upiLink">
+                                <i class="bi bi-phone"></i> Open UPI app
+                            </a>
+                            <button class="tv-btn" type="button" data-share
+                                    data-share-title="TRENDVERSE — what's trending right now"
+                                    data-share-url="@homeUrl">
+                                <i class="bi bi-share"></i> Share with a friend
+                            </button>
+                        </div>
+
+                        <div class="row g-4 mt-3 align-items-center">
+                            <div class="col-12 col-sm-auto">
+                                <img class="tv-upi__qr" src="~/img/upi-qr.png"
+                                     alt="QR code that opens a UPI payment to @upiId"
+                                     width="148" height="148" loading="lazy" />
+                            </div>
+                            <div class="col-12 col-sm">
+                                <h3 class="tv-section-title mb-2" style="font-size:1.05rem;">Or scan to pay</h3>
+                                <p class="tv-faint mb-0" style="font-size:.85rem;">
+                                    Point the camera of your phone at the code, or use the scanner inside
+                                    your UPI app. The payee name should show as
+                                    <strong class="tv-muted">@payee</strong> — check it before confirming.
+                                </p>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="tv-live-note mt-3">
+                            <i class="bi bi-info-circle"></i>
+                            <span>No UPI address is configured yet, so this page is not accepting payments.</span>
+                        </div>
+                    }
+
+                    <h3 class="tv-section-title mt-4 mb-3" style="font-size:1.15rem;">Step by step</h3>
+                    <ol class="tv-muted" style="line-height:1.85;">
+                        <li>Tap <strong>Open UPI app</strong> (on a phone) or scan the QR code with another device.</li>
+                        <li>Confirm the payee name <strong>@payee</strong> and enter any amount you like.</li>
+                        <li>Add a note if you want — "for TRENDVERSE" is enough.</li>
+                        <li>Approve with your UPI PIN. The transfer is instant and direct.</li>
+                    </ol>
+
+                    <div class="tv-live-note mt-3">
+                        <i class="bi bi-shield-lock"></i>
+                        <span>
+                            Payments go straight from your bank to the owner's UPI account. TRENDVERSE never
+                            sees, stores or transmits your card, bank or UPI credentials.
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-5">
+                <div class="tv-glass p-4 tv-reveal mb-4">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">What it pays for</h2>
+                    <ul class="tv-muted mb-0" style="line-height:1.95;font-size:.93rem;">
+                        <li><i class="bi bi-hdd-network me-2"></i>Hosting and bandwidth for live feed refreshes</li>
+                        <li><i class="bi bi-globe2 me-2"></i>A real domain, so the site keeps a stable address</li>
+                        <li><i class="bi bi-rss me-2"></i>Keeping dozens of publisher feeds healthy</li>
+                        <li><i class="bi bi-tools me-2"></i>Bug fixes, new categories and faster pages</li>
+                    </ul>
+                </div>
+
+                <div class="tv-glass p-4 tv-reveal mb-4">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">Free ways to help</h2>
+                    <ul class="tv-muted mb-0" style="line-height:1.95;font-size:.93rem;">
+                        <li><i class="bi bi-share me-2"></i>Share a trending topic you found here</li>
+                        <li><i class="bi bi-github me-2"></i>Star the <a href="@Model.GitHubRepoUrl" target="_blank" rel="noopener noreferrer">repository</a></li>
+                        <li><i class="bi bi-envelope me-2"></i>Tell me what to add — <a href="@("mailto:" + Model.Email)">@Model.Email</a></li>
+                        <li><i class="bi bi-code-slash me-2"></i>Build on the <a href="/api/trending" target="_blank" rel="noopener">public API</a></li>
+                    </ul>
+                </div>
+
+                <div class="tv-glass p-4 tv-reveal">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">Good to know</h2>
+                    <p class="tv-muted mb-0" style="font-size:.88rem;">
+                        Tips are voluntary gifts, not purchases — nothing is unlocked and no invoice or tax
+                        receipt is issued. If a payment fails, the money simply never leaves your account;
+                        nothing is charged later.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

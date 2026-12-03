@@ -54,6 +54,13 @@
     }
 
     if (burger && links) {
+      const closeDrawer = function () {
+        links.classList.remove('is-open');
+        burger.setAttribute('aria-expanded', 'false');
+        const icon = $('i', burger);
+        if (icon) icon.className = 'bi bi-list';
+      };
+
       burger.addEventListener('click', function () {
         const open = links.classList.toggle('is-open');
         burger.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -61,33 +68,73 @@
         if (icon) icon.className = open ? 'bi bi-x-lg' : 'bi bi-list';
       });
 
-      $$('.tv-nav__link', links).forEach(function (a) {
-        a.addEventListener('click', function () {
-          links.classList.remove('is-open');
-          burger.setAttribute('aria-expanded', 'false');
-          const icon = $('i', burger);
-          if (icon) icon.className = 'bi bi-list';
-        });
+      // Any real navigation (top-level link or dropdown item) closes the drawer.
+      $$('a[href]', links).forEach(function (a) {
+        a.addEventListener('click', closeDrawer);
       });
     }
 
+    // Dropdown groups: click to open, click outside or Escape to close.
+    const groups = $$('[data-nav-group]');
+    const closeGroups = function (except) {
+      groups.forEach(function (g) {
+        if (g === except) return;
+        g.classList.remove('is-open');
+        const t = $('[data-nav-toggle]', g);
+        if (t) t.setAttribute('aria-expanded', 'false');
+      });
+    };
+
+    groups.forEach(function (group) {
+      const toggle = $('[data-nav-toggle]', group);
+      if (!toggle) return;
+
+      toggle.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const open = !group.classList.contains('is-open');
+        closeGroups(group);
+        group.classList.toggle('is-open', open);
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+    });
+
+    document.addEventListener('click', function () { closeGroups(null); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeGroups(null);
+    });
+
     var path = window.location.pathname.toLowerCase();
-    $$('.tv-nav__link').forEach(function (a) {
-      // A link can declare extra path prefixes it should stay active for,
-      // e.g. the "Categories" entry also owns /category/{slug} pages.
+    const navCandidates = function (a) {
       const prefixes = (a.getAttribute('data-nav-prefixes') || '')
         .split(',')
         .map(function (p) { return p.trim().toLowerCase(); })
         .filter(Boolean);
-      const candidates = [(a.getAttribute('href') || '').toLowerCase()].concat(prefixes);
-
+      return [(a.getAttribute('href') || '').toLowerCase()].concat(prefixes);
+    };
+    const isActive = function (a) {
+      const candidates = navCandidates(a);
       for (let i = 0; i < candidates.length; i++) {
         const href = candidates[i];
         if (!href || href === '/') continue;
-        if (path === href || path.indexOf(href + '/') === 0 || path.indexOf(href) === 0) {
-          a.classList.add('is-active');
-          break;
-        }
+        // Exact match, or the candidate is a path segment of the current path.
+        // The loose `path.indexOf(href) === 0` form is deliberately avoided so
+        // that e.g. /trending/week does not also light up /trending/week-archive.
+        if (path === href || path.indexOf(href + '/') === 0) return true;
+      }
+      return false;
+    };
+
+    $$('.tv-nav__link, .tv-nav__item').forEach(function (a) {
+      if (isActive(a)) a.classList.add('is-active');
+    });
+
+    // A dropdown toggle stays highlighted while one of its items is the current page.
+    $$('[data-nav-group]').forEach(function (group) {
+      const items = $$('.tv-nav__item', group);
+      if (items.some(function (i) { return i.classList.contains('is-active'); })) {
+        const toggle = $('[data-nav-toggle]', group);
+        if (toggle) toggle.classList.add('is-active');
       }
     });
   }
@@ -335,25 +382,186 @@
     });
   }
 
-  /* ---------------- Newsletter (frontend only) ---------------- */
+  /* ---------------- Copy-to-clipboard (UPI ID) ---------------- */
+  function initCopyButtons() {
+    const buttons = $$('[data-copy-value]');
+    if (!buttons.length) return;
+
+    buttons.forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        const value = btn.getAttribute('data-copy-value') || '';
+        if (!value) return;
+
+        const label = $('[data-copy-label]', btn);
+        const original = label ? label.textContent : '';
+
+        const confirmCopy = function () {
+          if (label) {
+            label.textContent = 'Copied';
+            setTimeout(function () { label.textContent = original; }, 2000);
+          }
+          showToast('UPI ID copied — paste it in your UPI app');
+        };
+
+        try {
+          // The Clipboard API needs a secure context; plain http falls back below.
+          await navigator.clipboard.writeText(value);
+          confirmCopy();
+        } catch (e) {
+          const field = document.createElement('textarea');
+          field.value = value;
+          field.setAttribute('readonly', '');
+          field.style.position = 'fixed';
+          field.style.opacity = '0';
+          document.body.appendChild(field);
+          field.select();
+          let copied = false;
+          try { copied = document.execCommand('copy'); } catch (err) { copied = false; }
+          document.body.removeChild(field);
+
+          if (copied) { confirmCopy(); } else { showToast('Copy this UPI ID: ' + value); }
+        }
+      });
+    });
+  }
+
+  /* ---------------- Newsletter ---------------- */
   function initNewsletter() {
-    const form = $('[data-newsletter-form]');
-    if (!form) return;
+    const forms = document.querySelectorAll('[data-newsletter-form]');
+    if (!forms.length) return;
 
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      const input = $('input[type="email"]', form);
-      if (!input) return;
+    forms.forEach(function (form) {
+      const status = $('[data-newsletter-status]', form.parentNode) || $('[data-newsletter-status]', form);
+      const endpoint = form.getAttribute('data-newsletter-endpoint') || '/newsletter/subscribe';
 
-      if (!input.checkValidity()) {
-        showToast('Please enter a valid email address');
-        input.focus();
-        return;
+      function say(message, ok) {
+        if (!status) { showToast(message); return; }
+        status.textContent = message;
+        status.classList.toggle('tv-newsletter__status--ok', !!ok);
+        status.classList.toggle('tv-newsletter__status--error', !ok);
       }
 
-      showToast('Thanks! This demo form does not send emails yet.');
-      form.reset();
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const input = $('input[type="email"]', form);
+        if (!input) return;
+
+        if (!input.checkValidity()) {
+          say('Please enter a valid email address', false);
+          showToast('Please enter a valid email address');
+          input.focus();
+          return;
+        }
+
+        const button = $('button[type="submit"]', form);
+        const original = button ? button.textContent : '';
+        if (button) { button.disabled = true; button.textContent = 'Sending...'; }
+
+        fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+          body: new URLSearchParams(new FormData(form)).toString()
+        })
+          .then(function (response) {
+            return response.json().catch(function () {
+              return { ok: response.ok, message: response.ok ? 'Thanks!' : 'Something went wrong.' };
+            });
+          })
+          .then(function (data) {
+            say(data.message || (data.ok ? 'Thanks!' : 'Something went wrong.'), !!data.ok);
+            showToast(data.message || (data.ok ? 'Thanks!' : 'Something went wrong.'));
+            if (data.ok) form.reset();
+          })
+          .catch(function () {
+            say('Could not reach the server. Please try again.', false);
+          })
+          .finally(function () {
+            if (button) { button.disabled = false; button.textContent = original; }
+          });
+      });
     });
+  }
+
+  /* ---------------- Supporters wall ---------------- */
+  function initSupporters() {
+    const forms = document.querySelectorAll('[data-supporter-form]');
+    if (!forms.length) return;
+
+    forms.forEach(function (form) {
+      const status = $('[data-supporter-status]', form.parentNode) || $('[data-supporter-status]', form);
+      const endpoint = form.getAttribute('data-supporter-endpoint') || '/supporters/join';
+
+      function say(message, ok) {
+        if (!status) { showToast(message); return; }
+        status.textContent = message;
+        status.classList.toggle('tv-newsletter__status--ok', !!ok);
+        status.classList.toggle('tv-newsletter__status--error', !ok);
+      }
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+
+        const name = $('input[name="name"]', form);
+        const consent = $('input[name="consent"]', form);
+
+        if (!name || !name.value.trim()) {
+          say('Please enter the name you want shown', false);
+          showToast('Please enter the name you want shown');
+          if (name) name.focus();
+          return;
+        }
+
+        if (!consent || !consent.checked) {
+          say('Please tick the box to allow your name to be shown', false);
+          showToast('Please tick the box to allow your name to be shown');
+          return;
+        }
+
+        const button = $('button[type="submit"]', form);
+        const original = button ? button.textContent : '';
+        if (button) { button.disabled = true; button.textContent = 'Adding...'; }
+
+        fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+          body: new URLSearchParams(new FormData(form)).toString()
+        })
+          .then(function (response) {
+            return response.json().catch(function () {
+              return { ok: response.ok, message: response.ok ? 'Thank you - your name is on the wall.' : 'Something went wrong.' };
+            });
+          })
+          .then(function (data) {
+            const message = data.message || (data.ok ? 'Thank you - your name is on the wall.' : 'Something went wrong.');
+            say(message, !!data.ok);
+            showToast(message);
+            if (data.ok) form.reset();
+          })
+          .catch(function () {
+            say('Could not reach the server. Please try again.', false);
+          })
+          .finally(function () {
+            if (button) { button.disabled = false; button.textContent = original; }
+          });
+      });
+    });
+  }
+
+  /* ---------------- Support prompt (moment of value) ---------------- */
+  // The tip card is only shown once the visitor has actually used the site a few
+  // times - asking on the first page reads as a paywall, asking after a few topics
+  // reads as a thank-you.
+  var MIN_TOPICS_BEFORE_TIP = 3;
+
+  function initSupportPrompt() {
+    var prompt = $('[data-support-prompt]');
+    if (!prompt) return;
+
+    var viewed = readRecent().length;
+    if (viewed < MIN_TOPICS_BEFORE_TIP) return;
+
+    prompt.hidden = false;
+    prompt.classList.add('tv-reveal', 'is-visible');
   }
 
   /* ---------------- Live clock ---------------- */
@@ -394,8 +602,9 @@
     var today = $('[data-visitors-today]');
     var total = $('[data-visitors-total]');
     var views = $('[data-visitor-views]');
+    var yesterday = $('[data-visitors-yesterday]');
 
-    if (!online && !today && !total && !views) return;
+    if (!online && !today && !total && !views && !yesterday) return;
 
     var set = function (el, value) {
       if (el && typeof value === 'number') el.textContent = String(value);
@@ -410,6 +619,7 @@
           set(today, data.visitorsToday);
           set(total, data.totalVisitors);
           set(views, data.pageViewsToday);
+          set(yesterday, data.visitorsYesterday);
         })
         .catch(function () { /* the counter is decorative - never break the page */ });
     };
@@ -427,8 +637,11 @@
     initShine();
     initBackToTop();
     initRecent();
+    initSupportPrompt();
     initShare();
+    initCopyButtons();
     initNewsletter();
+    initSupporters();
     initClock();
     initAutoRefresh();
     initVisitorStats();

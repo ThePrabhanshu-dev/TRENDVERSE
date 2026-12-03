@@ -1,0 +1,121 @@
+@model Trendverse.Web.Models.ViewModels.TodayTrendingViewModel
+@{
+    ViewData["Title"] = $"Trending in India Today ({Model.DateLabel})";
+}
+
+<section class="tv-page-head">
+    <div class="container">
+        <div class="tv-breadcrumb">
+            <a href="/">Home</a> / <a href="/trending">Trending</a> / Today
+        </div>
+
+        <h1 class="tv-display tv-section-title mb-2">Trending in India Today</h1>
+
+        <p class="tv-section-sub mb-2">
+            <i class="bi bi-calendar3"></i>
+            <time datetime="@Model.DateIso">@Model.DateLabel</time>
+            <span class="tv-faint">· IST</span>
+            @if (Model.IsLive)
+            {
+                <span class="tv-badge tv-badge--live ms-2"><span class="tv-dot"></span> Live</span>
+            }
+            else
+            {
+                <span class="tv-badge tv-badge--sample ms-2"><i class="bi bi-database"></i> Sample data</span>
+            }
+        </p>
+
+        <p class="tv-faint mb-0" style="font-size:.82rem;">
+            @Model.TotalCount topic@(Model.TotalCount == 1 ? "" : "s") aggregated ·
+            @Model.SignalCount with a rank or search volume published by the source ·
+            <br />
+            <span class="tv-last-updated">
+                <i class="bi bi-clock-history"></i>
+                Last updated
+                <time datetime="@Model.GeneratedAt.UtcDateTime.ToString("o")">@Model.GeneratedAt.UtcDateTime.ToString("dd MMM yyyy, HH:mm") UTC</time>
+            </span>
+            · rebuilt every few minutes
+        </p>
+    </div>
+</section>
+
+<section class="pb-5">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-12 col-lg-8">
+                @if (Model.Topics.Count == 0)
+                {
+                    <div class="tv-glass tv-empty">
+                        <div class="tv-empty__icon"><i class="bi bi-inboxes"></i></div>
+                        <h2>Nothing in today's snapshot yet</h2>
+                        <p>The live feeds have not returned anything for today. Try again in a few minutes.</p>
+                        <a class="tv-btn tv-btn--primary" href="/trending">Open the live feed</a>
+                    </div>
+                }
+                else
+                {
+                    @for (var i = 0; i < Model.Topics.Count; i++)
+                    {
+                        var topic = Model.Topics[i];
+
+                        <article class="tv-glass tv-glass--hover tv-rank">
+                            <span class="tv-card__shine" aria-hidden="true"></span>
+                            <div class="tv-rank__num">@(i + 1)</div>
+                            <div class="tv-rank__body">
+                                <a class="tv-rank__title" href="/topic/@topic.Id">@topic.Title</a>
+                                <div class="tv-rank__meta">
+                                    <a href="/category/@topic.CategorySlug" class="tv-faint">@topic.Category</a>
+                                    <span class="tv-card__source"><i class="bi bi-broadcast"></i> @topic.Source</span>
+                                    <span class="tv-mono">@topic.PublishedAt.UtcDateTime.ToString("dd MMM, HH:mm") UTC</span>
+                                    @if (topic.Rank.HasValue)
+                                    {
+                                        <span class="tv-badge tv-badge--rank"><i class="bi bi-trophy"></i> Source rank #@topic.Rank</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(topic.Traffic))
+                                    {
+                                        <span class="tv-badge tv-badge--trend"><i class="bi bi-fire"></i> @topic.Traffic searches</span>
+                                    }
+                                </div>
+                            </div>
+                        </article>
+                    }
+                }
+            </div>
+
+            <aside class="col-12 col-lg-4">
+                <div class="tv-glass p-4 tv-reveal mb-4">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">How this list is ranked</h2>
+                    <p class="tv-muted mb-0" style="font-size:.9rem;line-height:1.7;">
+                        Topics come from the Google Trends feed for India and from the publisher RSS
+                        feeds listed on the <a href="/about">About</a> page. Items are ordered by the
+                        position the source publishes first, then by the most recent story. A rank or
+                        search-volume badge only appears when the source actually published that
+                        number — nothing here is estimated or invented.
+                    </p>
+                </div>
+
+                <div class="tv-glass p-4 tv-reveal mb-4">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">Browse by category</h2>
+                    <div class="tv-chips">
+                        @foreach (var category in Model.Categories)
+                        {
+                            <a class="tv-chip" href="/category/@category.Slug">@category.Name</a>
+                        }
+                    </div>
+                </div>
+
+                <div class="tv-glass p-4 tv-reveal">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">Keep up automatically</h2>
+                    <p class="tv-muted mb-3" style="font-size:.9rem;">
+                        This page is rebuilt every few minutes. Subscribe to the feed and today's list
+                        arrives in your reader.
+                    </p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a class="tv-btn tv-btn--primary" href="/feed.xml"><i class="bi bi-rss"></i> RSS feed</a>
+                        <a class="tv-btn" href="/trending">Live feed</a>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+</section>

@@ -69,6 +69,12 @@ public sealed class CategoryController : Controller
         var topics = await _trending.GetByCategoryAsync(category.Slug, ct);
         var snapshot = await _trending.GetSnapshotAsync(ct);
 
+        // The static catalog holds only metadata; the enriched copy (editorial intro,
+        // live topic count) comes from the count provider.
+        var all = _categories.GetCategories();
+        var enriched = all.FirstOrDefault(c => string.Equals(c.Slug, category.Slug, StringComparison.OrdinalIgnoreCase));
+        if (enriched is not null) category = enriched;
+
         ViewData["Title"] = category.Name;
         ViewData["MetaDescription"] = category.Description;
         ViewData["JsonLd"] = new[]
@@ -92,7 +98,7 @@ public sealed class CategoryController : Controller
         {
             Category = category,
             Topics = topics,
-            Categories = _categories.GetCategories(),
+            Categories = all,
             IsLive = snapshot.IsLive,
             GeneratedAt = snapshot.GeneratedAt
         });

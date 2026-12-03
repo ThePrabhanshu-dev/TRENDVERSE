@@ -185,6 +185,56 @@ public static class StructuredDataBuilder
         return Serialize(payload);
     }
 
+    /// <summary>
+    /// Article markup for an evergreen explainer. <see cref="NewsArticle"/> is used for
+    /// perishable news cards; this variant carries the author and publisher fields that
+    /// Google expects for a long-lived, editorial page.
+    /// </summary>
+    public static string Article(string siteUrl, string title, string description, string url,
+        DateTimeOffset publishedAt, DateTimeOffset modifiedAt, string? author = null,
+        string? section = null, IEnumerable<string>? keywords = null)
+    {
+        var payload = new Dictionary<string, object?>
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = "Article",
+            ["headline"] = title,
+            ["description"] = description,
+            ["mainEntityOfPage"] = new Dictionary<string, object?>
+            {
+                ["@type"] = "WebPage",
+                ["@id"] = SeoUrlBuilder.Absolute(siteUrl, url)
+            },
+            ["datePublished"] = publishedAt.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ"),
+            ["dateModified"] = modifiedAt.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ"),
+            ["author"] = new Dictionary<string, object?>
+            {
+                ["@type"] = "Person",
+                ["name"] = author ?? "TRENDVERSE Editorial"
+            },
+            ["publisher"] = new Dictionary<string, object?>
+            {
+                ["@type"] = "Organization",
+                ["name"] = SeoMetadata.SiteName,
+                ["logo"] = new Dictionary<string, object?>
+                {
+                    ["@type"] = "ImageObject",
+                    ["url"] = SeoUrlBuilder.Absolute(siteUrl, "/img/logo.png")
+                }
+            },
+            ["isAccessibleForFree"] = true
+        };
+
+        if (!string.IsNullOrWhiteSpace(section))
+            payload["articleSection"] = section;
+
+        var keywordList = keywords?.Where(k => !string.IsNullOrWhiteSpace(k)).ToArray();
+        if (keywordList is { Length: > 0 })
+            payload["keywords"] = keywordList;
+
+        return Serialize(payload);
+    }
+
     /// <summary>Person markup for the site owner, used on the Contact Us page.</summary>
     public static string Person(string siteUrl, string name, string? jobTitle = null, string? email = null,
         string? telephone = null, string? sameAs = null)
