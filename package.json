@@ -8,7 +8,8 @@
     "build:assets": "npm run minify:css && npm run minify:js",
     "minify:css": "cleancss -o Trendverse.Web/wwwroot/css/site.min.css Trendverse.Web/wwwroot/css/site.css",
     "minify:js": "terser Trendverse.Web/wwwroot/js/site.js --compress --mangle --output Trendverse.Web/wwwroot/js/site.min.js",
-    "check:assets": "node tools/check-assets.mjs"
+    "check:assets": "node tools/check-assets.mjs",
+    "site:link": "node tools/update-site-link.mjs"
   },
   "devDependencies": {
     "clean-css-cli": "^5.6.3",

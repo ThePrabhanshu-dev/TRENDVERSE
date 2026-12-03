@@ -546,6 +546,20 @@ site instantly while keeping it on your own machine.
 If `cloudflared` is not installed globally, drop the Windows binary in `tools/` (it is
 git-ignored) and run `tools\cloudflared.exe tunnel --url http://localhost:5210` instead.
 
+#### Keep the README site link in sync
+
+The README on GitHub always carries the current public site URL. After (re)starting the tunnel run:
+
+```bash
+npm run site:link              # picks the newest URL out of tunnel.log
+npm run site:link -- https://<new-subdomain>.trycloudflare.com
+git add README.md && git commit -m "docs: update the live site link" && git push
+```
+
+`npm run site:link` rewrites every `trycloudflare.com` link in [README.md](README.md) — the live-demo
+badge, the *Live demo* section and the `/contact` link — so the published README always points at the
+running site.
+
 ### Any other .NET host
 
 ```bash
