@@ -4,6 +4,8 @@
 **/.vscode/
 **/node_modules/
 **/TestResults/
+**/App_Data/
+**/Data/*.cache.json
 **/*.user
 **/app.log
 **/app.err

@@ -150,8 +150,8 @@ Keep at most 2–3 units, and never above the fold on mobile — it hurts Core W
 
 - [ ] Run PageSpeed Insights on the live domain; the CSS/JS are minified and served compressed.
 - [ ] Cloudflare is in front of the domain (HTTPS + caching + basic bot protection).
-- [ ] `/about` names the person behind the site and links the GitHub repo — done.
-- [ ] The daily hub shows a visible "last updated" date — done.
+- [x] `/about` names the person behind the site and links the GitHub repo — done.
+- [x] The daily hub shows a visible "last updated" date — done.
 - [ ] Run `npm run build:assets` after any change to `site.css` / `site.js`.
       CI fails the build if the committed `site.min.*` files are out of date
       (`npm run check:assets`).
@@ -193,3 +193,32 @@ Keep at most 2–3 units, and never above the fold on mobile — it hurts Core W
 | Ads do not render | `Ads:ClientId` empty, or the account is not approved |
 | CSP blocks ads | CSP is only widened when `Ads:ClientId` is set — set it, then hard-reload |
 | Newsletter submissions are stored but no mail arrives | Provider key / list id missing or wrong |
+| Subscribers or supporters disappear after a redeploy | `App_Data/` is not persisted — see §8.1 |
+
+### 8.1 Persist `App_Data/` (read this before going live)
+
+The app stores its runtime state as JSON files under `App_Data/`:
+
+| File | Holds |
+|------|-------|
+| `newsletter-subscribers.json` | e-mail addresses of newsletter subscribers |
+| `supporters.json` | names/messages of opted-in supporters |
+| `visitor-stats.json` | daily visitor counters |
+| `trend-history.json` | cached trend snapshots |
+
+`App_Data/` is **excluded from the publish output** (and from the Docker build context) so
+subscriber e-mail addresses never end up inside a container image or a deployment bundle.
+
+That also means it starts empty on every deploy, and on a free Render instance the disk is
+ephemeral — a restart wipes the subscribers and the supporters wall. If you care about either:
+
+- **Render (recommended):** give the service a **disk** (Render → the service → *Disks* →
+  mount path `/var/data`), then point the app at it with the environment variables
+  `Newsletter__DataFile=/var/data/newsletter-subscribers.json`,
+  `Supporters__DataFile=/var/data/supporters.json` and
+  `VisitorCounter__DataFile=/var/data/visitor-stats.json`.
+- **Docker:** mount a named volume at `/app/App_Data`, or set the same environment variables
+  to a path on that volume.
+
+Until then, treat newsletter subscribers as a provider-side list (Buttondown/Brevo keep their
+own copy) rather than something the site stores permanently.

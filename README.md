@@ -492,7 +492,7 @@ whose entries are labelled `SAMPLE` and link to internal category pages.
 
 ```bash
 dotnet build            # 0 warnings, 0 errors
-dotnet test             # 271 tests covering feeds, SEO, controllers, middleware and services
+dotnet test             # 275 tests covering feeds, SEO, controllers, middleware and services
 dotnet run --project Trendverse.Web
 ```
 
@@ -527,6 +527,13 @@ docker run -p 8080:8080 trendverse
 The [Dockerfile](Dockerfile) is a multi-stage build that publishes the app and runs it
 as a non-root user with a `/api/health` health check.
 
+Runtime state (newsletter subscribers, visitor stats, supporters) is written to
+`App_Data/`. It is **excluded from the publish output and from the Docker build
+context**, so subscriber e-mail addresses never end up inside an image. The app
+recreates the folder at runtime — see
+[§8.1 of the deployment checklist](docs/DEPLOYMENT.md) for how to persist it on a
+disk or a volume.
+
 ### Quick public tunnel (Cloudflare)
 
 ```bash
@@ -550,7 +557,8 @@ dotnet publish Trendverse.Web -c Release -o ./publish
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) restores, builds and runs the
 full test suite on every push and pull request to `main`. A second job verifies that the
-committed minified assets match their sources.
+committed minified assets match their sources, and a third builds the Docker image and
+fails if runtime data or development-only config ends up inside it.
 
 ### Uptime pinger (keeps free instances awake)
 

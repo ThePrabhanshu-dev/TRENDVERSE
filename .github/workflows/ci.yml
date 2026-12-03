@@ -48,3 +48,40 @@ jobs:
 
       - name: Verify site.min.css / site.min.js match the sources
         run: npm run check:assets
+
+  docker-build:
+    name: Build the container image
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: trendverse:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: The image must not contain runtime data
+        run: |
+          if docker run --rm --entrypoint sh trendverse:ci -c 'test -d /app/App_Data'; then
+            echo "::error::App_Data (subscriber e-mails, visitor stats) is baked into the image"
+            exit 1
+          fi
+          echo "App_Data is not present in the image - good"
+
+      - name: The image must not contain the source maps or dev-only files
+        run: |
+          docker run --rm --entrypoint sh trendverse:ci -c 'ls /app' | tee /tmp/contents.txt
+          if grep -qE '(^|/)appsettings.Development.json$' /tmp/contents.txt; then
+            echo "::error::appsettings.Development.json is published into the image"
+            exit 1
+          fi

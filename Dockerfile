@@ -32,6 +32,6 @@ RUN adduser --system --uid 1001 appuser && chown -R appuser /app
 USER appuser
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD ["dotnet", "Trendverse.Web.dll"]
+  CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /api/health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && timeout 3 cat <&3 | grep -q '\"status\":\"ok\"'"]
 
 ENTRYPOINT ["dotnet", "Trendverse.Web.dll"]

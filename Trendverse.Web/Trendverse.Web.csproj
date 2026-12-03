@@ -9,4 +9,19 @@
     <InternalsVisibleTo Include="Trendverse.Tests" />
   </ItemGroup>
 
+<ItemGroup>
+  <!-- App_Data holds runtime state (newsletter subscribers, visitor stats, supporters).
+       It must never be part of a build or a publish output, or subscriber e-mail
+       addresses end up inside a container image or a deployment bundle. -->
+  <Content Remove="App_Data/**" />
+  <None Remove="App_Data/**" />
+  <EmbeddedResource Remove="App_Data/**" />
+</ItemGroup>
+
+<ItemGroup>
+  <!-- The development overrides are for local debugging only - they do not belong in a
+       production image or a deployment bundle. -->
+  <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
+</ItemGroup>
+
 </Project>
