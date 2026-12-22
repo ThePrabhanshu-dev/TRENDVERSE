@@ -27,8 +27,8 @@ EXPOSE 8080
 
 COPY --from=build /app/publish .
 
-# Run as a non-root user.
-RUN adduser --system --uid 1001 appuser && chown -R appuser /app
+# Run as a non-root user. The Debian-based runtime image ships useradd, not adduser.
+RUN useradd --system --uid 1001 --create-home appuser && chown -R appuser /app
 USER appuser
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
