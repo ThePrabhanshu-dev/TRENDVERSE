@@ -39,7 +39,13 @@ internal static class ControllerHarness
 public class HomeControllerTests
 {
     private static HomeController Create(StubTrendingService trending) =>
-        new HomeController(trending, new CategoryCountProvider(NullLogger<CategoryCountProvider>.Instance), TestSeo.Create(trending), Options.Create(new ContactOptions()))
+        new HomeController(
+                trending,
+                new CategoryCountProvider(NullLogger<CategoryCountProvider>.Instance),
+                TestSeo.Create(trending),
+                new StubTrendVelocityService(),
+                new StubDailyPollService(),
+                Options.Create(new ContactOptions()))
             .WithHttpContext();
 
     private static TrendingTopic Topic(string id) => new()
@@ -432,7 +438,9 @@ public class TrendingControllerTests
             trending,
             new CategoryCountProvider(NullLogger<CategoryCountProvider>.Instance),
             TestSeo.Create(trending),
-            new StubWeeklyRoundupService())
+            new StubWeeklyRoundupService(),
+            new StubTrendVelocityService(),
+            new StubReactionService())
             .WithHttpContext();
 
     private static TrendingTopic Topic(string id, string slug = "cricket") => new()

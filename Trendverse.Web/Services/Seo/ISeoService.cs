@@ -23,4 +23,22 @@ public interface ISeoService
 
     /// <summary>Relative paths that should be listed in the sitemap.</summary>
     Task<IReadOnlyList<SitemapEntry>> BuildSitemapEntriesAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Serialises the Google News sitemap (/news-sitemap.xml): only the stories of the last
+    /// two days, because that is the only window Google News considers.
+    /// </summary>
+    Task<string> BuildNewsSitemapXmlAsync(CancellationToken ct = default);
+
+    /// <summary>Serialises /llms.txt, the machine-readable map of the site for AI agents.</summary>
+    string BuildLlmsTxt();
+
+    /// <summary>
+    /// Serialises the trend dataset as CSV, so the site's own observations can be downloaded
+    /// and cited instead of being scraped from the HTML.
+    /// </summary>
+    Task<string> BuildDatasetCsvAsync(CancellationToken ct = default);
+
+    /// <summary>Absolute URLs of the pages whose content changed in the current snapshot.</summary>
+    Task<IReadOnlyList<string>> GetIndexableUrlsAsync(CancellationToken ct = default);
 }

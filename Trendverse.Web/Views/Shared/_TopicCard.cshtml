@@ -1,4 +1,7 @@
 ﻿@model Trendverse.Web.Models.TrendingTopic
+@{
+    var absoluteUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/topic/{Model.Id}";
+}
 
 <article class="tv-glass tv-glass--hover tv-card h-100" data-search-item
          data-search-text="@(Model.Title + " " + (Model.Description ?? "") + " " + Model.Source + " " + Model.Category)">
@@ -53,4 +56,24 @@
             }
         </div>
     }
+
+    @* Save lives in localStorage only - no account, no server round trip. *@
+    <div class="tv-card__actions">
+        <button class="tv-bookmark" type="button"
+                data-bookmark
+                data-topic-id="@Model.Id"
+                data-topic-title="@Model.Title"
+                data-topic-url="/topic/@Model.Id"
+                data-topic-source="@Model.Source"
+                aria-pressed="false"
+                aria-label="Save this topic in this browser">
+            <i class="bi bi-bookmark"></i> <span data-bookmark-label>Save</span>
+        </button>
+        <a class="tv-share-link tv-share-link--whatsapp ms-auto"
+           href="https://wa.me/?text=@Uri.EscapeDataString(Model.Title + " — " + absoluteUrl)"
+           target="_blank" rel="noopener noreferrer"
+           aria-label="Share this topic on WhatsApp">
+            <i class="bi bi-whatsapp"></i> Share
+        </a>
+    </div>
 </article>

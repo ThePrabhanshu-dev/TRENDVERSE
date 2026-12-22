@@ -66,6 +66,16 @@ builder.Services.AddControllersWithViews(options =>
     options.Filters.Add<SeoActionFilter>();
 });
 
+builder.Services.AddAntiforgery(options =>
+{
+    // The anonymous engagement endpoints (poll vote, reactions) are plain form posts, so
+    // they need a stable cookie name that works behind a reverse proxy on any host.
+    options.Cookie.Name = "trendverse.antiforgery";
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+});
+
 builder.Services.AddHttpContextAccessor();
 
 // SEO layer. SiteUrl stays empty by default so canonical URLs follow the incoming host
@@ -222,6 +232,53 @@ builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddSingleton<IWeeklyRoundupService, WeeklyRoundupService>();
 
+// Trend velocity. This is the layer that is original to TRENDVERSE: the sources publish a
+// moment, this records the movement between moments (rank delta, first seen, how many
+// publishers carry the same story) and persists it so it survives a restart.
+var velocityFile = builder.Configuration["TrendVelocity:DataFile"];
+if (string.IsNullOrWhiteSpace(velocityFile))
+{
+    velocityFile = Path.Combine(contentRoot, "App_Data", "trend-velocity.json");
+}
+
+builder.Services.AddSingleton<ITrendVelocityStore>(sp => new FileTrendVelocityStore(
+    velocityFile,
+    sp.GetRequiredService<ILogger<FileTrendVelocityStore>>()));
+
+builder.Services.AddSingleton<ITrendVelocityService, TrendVelocityService>();
+
+// Reader reactions. Anonymous tallies only - no accounts, no cookies, no identifiers.
+var reactionFile = builder.Configuration["Reactions:DataFile"];
+if (string.IsNullOrWhiteSpace(reactionFile))
+{
+    reactionFile = Path.Combine(contentRoot, "App_Data", "reactions.json");
+}
+
+builder.Services.AddSingleton<IReactionStore>(sp => new FileReactionStore(
+    reactionFile,
+    sp.GetRequiredService<ILogger<FileReactionStore>>()));
+
+builder.Services.AddSingleton<IReactionService, ReactionService>();
+
+// The poll of the day, generated from the live snapshot so it is always about something
+// that is genuinely trending right now.
+var pollFile = builder.Configuration["DailyPoll:DataFile"];
+if (string.IsNullOrWhiteSpace(pollFile))
+{
+    pollFile = Path.Combine(contentRoot, "App_Data", "daily-polls.json");
+}
+
+builder.Services.AddSingleton<IPollStore>(sp => new FilePollStore(
+    pollFile,
+    sp.GetRequiredService<ILogger<FilePollStore>>()));
+
+builder.Services.AddSingleton<IDailyPollService, DailyPollService>();
+
+// IndexNow. Off until a key is configured, and never fired for a local host.
+builder.Services.Configure<IndexNowOptions>(builder.Configuration.GetSection("IndexNow"));
+builder.Services.AddHttpClient("indexnow", client => client.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddSingleton<IIndexNowService, IndexNowService>();
+
 builder.Services.AddSingleton<IVisitorCounter>(sp => new VisitorCounter(
     TimeProvider.System,
     sp.GetRequiredService<IVisitorStatsStore>(),
@@ -266,12 +323,15 @@ var analyticsHost = analytics.IsEnabled && !string.IsNullOrWhiteSpace(analytics.
 
 var contentSecurityPolicy =
     "default-src 'self'; " +
-    "script-src 'self' 'unsafe-inline'" + adHosts + analyticsHost + "; " +
+    "script-src 'self' 'unsafe-inline'" + adHosts + analyticsHost + " https://news.google.com; " +
     "style-src 'self' 'unsafe-inline'; " +
     "font-src 'self' data:; " +
     "img-src 'self' data: https:" + adHosts + "; " +
     "connect-src 'self'" + adHosts + analyticsHost + "; " +
     adFrameDirective +
+    "frame-src 'self' https://news.google.com; " +
+    "worker-src 'self'; " +
+    "manifest-src 'self'; " +
     "frame-ancestors 'self'; " +
     "base-uri 'self'; " +
     "form-action 'self'";
@@ -304,6 +364,18 @@ app.Use(async (context, next) =>
     headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
     headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()";
     headers["Content-Security-Policy"] = contentSecurityPolicy;
+
+    // The widget is meant to be framed by other sites, so it - and only it - opts out of
+    // the framing restrictions. The response is still noindex, so an embed can never
+    // compete with the canonical page it links to.
+    if (context.Request.Path.StartsWithSegments("/embed", StringComparison.OrdinalIgnoreCase))
+    {
+        headers.Remove("X-Frame-Options");
+        headers["Content-Security-Policy"] = contentSecurityPolicy.Replace(
+            "frame-ancestors 'self'",
+            "frame-ancestors *",
+            StringComparison.Ordinal);
+    }
 
     await next();
 });
@@ -468,6 +540,42 @@ app.MapGet("/api/health", () => Results.Ok(new { status = "ok", application = "T
     .AllowAnonymous()
     .WithName("Health");
 
+// ---------------------------------------------------------------------------
+// Velocity API - the layer that only TRENDVERSE can produce
+// ---------------------------------------------------------------------------
+app.MapGet("/api/movers", (ITrendVelocityService velocity, int? count) => Results.Ok(new
+{
+    generatedAt = velocity.LastRecordedAt,
+    snapshotCount = velocity.SnapshotCount,
+    rising = velocity.GetMovers(count ?? 12),
+    newcomers = velocity.GetNewcomers(count ?? 12),
+    crossSource = velocity.GetCrossSource(count ?? 12)
+}))
+    .AllowAnonymous()
+    .WithName("GetMovers");
+
+app.MapGet("/api/movers/{topicId}", (ITrendVelocityService velocity, string topicId) =>
+{
+    var mover = velocity.Find(topicId);
+    return mover is null
+        ? Results.NotFound(new { message = $"No movement history for '{topicId}'." })
+        : Results.Ok(mover);
+})
+    .AllowAnonymous()
+    .WithName("GetMoverById");
+
+// IndexNow key verification file: the engines fetch /{key}.txt to confirm ownership.
+app.MapGet("/{key}.txt", (IConfiguration configuration, string key) =>
+{
+    var configured = configuration["IndexNow:Key"]?.Trim();
+    if (string.IsNullOrWhiteSpace(configured) || !string.Equals(configured, key, StringComparison.Ordinal))
+        return Results.NotFound();
+
+    return Results.Text(configured, "text/plain; charset=utf-8");
+})
+    .AllowAnonymous()
+    .WithName("IndexNowKey");
+
 app.MapGet("/api/stats", (IVisitorCounter counter) =>
 {
     var stats = counter.GetStats();
@@ -503,6 +611,30 @@ app.MapGet("/feed.xml", async (ISeoService seo, CancellationToken ct) =>
     Results.Text(await seo.BuildFeedXmlAsync(ct), "application/rss+xml; charset=utf-8"))
     .AllowAnonymous()
     .WithName("RssFeed");
+
+// Google News sitemap: only the last two days of stories, which is the window Google News
+// actually considers. Keeping it separate stops the main sitemap from being rebuilt for
+// every perishable story.
+app.MapGet("/news-sitemap.xml", async (ISeoService seo, CancellationToken ct) =>
+    Results.Text(await seo.BuildNewsSitemapXmlAsync(ct), "application/xml; charset=utf-8"))
+    .AllowAnonymous()
+    .WithName("NewsSitemapXml");
+
+// llms.txt: a short map of the site for AI agents. Not a Google ranking factor, but it is
+// now audited by Lighthouse and used by non-Google agents to find the canonical pages.
+app.MapGet("/llms.txt", (ISeoService seo) =>
+    Results.Text(seo.BuildLlmsTxt(), "text/plain; charset=utf-8"))
+    .AllowAnonymous()
+    .WithName("LlmsTxt");
+
+// The trend dataset as CSV, so the numbers can be downloaded and cited.
+app.MapGet("/data/trends.csv", async (ISeoService seo, CancellationToken ct) =>
+{
+    var csv = await seo.BuildDatasetCsvAsync(ct);
+    return Results.Text(csv, "text/csv; charset=utf-8");
+})
+    .AllowAnonymous()
+    .WithName("TrendDatasetCsv");
 
 // ads.txt authorises Google to sell inventory for this site. It is only served once a
 // publisher id is configured - an empty or wrong ads.txt can block ad serving entirely.

@@ -100,6 +100,8 @@ public sealed class SeoService : ISeoService
         sb.Append("Crawl-delay: 1");
         sb.AppendLine();
         sb.Append("Sitemap: ").Append(AbsoluteUrl("/sitemap.xml"));
+        sb.AppendLine();
+        sb.Append("Sitemap: ").Append(AbsoluteUrl("/news-sitemap.xml"));
         return sb.ToString();
     }
 
@@ -130,8 +132,11 @@ public sealed class SeoService : ISeoService
             new("/trending", lastModified, "hourly", 0.9),
             new("/trending/today", lastModified, "hourly", 0.9),
             new("/trending/week", lastModified, "daily", 0.8),
+            new("/movers", lastModified, "hourly", 0.8),
             new("/categories", lastModified, "daily", 0.8),
             new("/explainer", lastModified, "weekly", 0.8),
+            new("/poll", lastModified, "daily", 0.6),
+            new("/widget", Priority: 0.4, ChangeFrequency: "monthly"),
             new("/about", Priority: 0.4, ChangeFrequency: "monthly"),
             new("/contact", Priority: 0.4, ChangeFrequency: "monthly"),
             new("/support", Priority: 0.3, ChangeFrequency: "monthly"),
@@ -216,5 +221,127 @@ public sealed class SeoService : ISeoService
                 channel));
 
         return document.ToString();
+    }
+
+    /// <inheritdoc />
+    public async Task<string> BuildNewsSitemapXmlAsync(CancellationToken ct = default)
+    {
+        IReadOnlyList<TrendingTopic> topics = Array.Empty<TrendingTopic>();
+
+        try
+        {
+            var snapshot = await _trendingService.GetSnapshotAsync(ct).ConfigureAwait(false);
+            topics = snapshot.Topics;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "News sitemap topic lookup failed; serving an empty document.");
+        }
+
+        var entries = topics
+            .Where(t => !string.IsNullOrWhiteSpace(t.Id) && !string.IsNullOrWhiteSpace(t.Title))
+            .OrderByDescending(t => t.PublishedAt)
+            .Take(1000)
+            .Select(t => new NewsSitemapEntry($"/topic/{t.Id}", t.Title, t.PublishedAt));
+
+        return NewsSitemapBuilder.Build(SiteUrl, entries, DateTimeOffset.UtcNow);
+    }
+
+    /// <inheritdoc />
+    public string BuildLlmsTxt()
+    {
+        var pages = new List<(string Path, string Description)>
+        {
+            ("/", "Live trending topics, the top 10 and the 18 categories"),
+            ("/trending", "Every live trending topic, filterable"),
+            ("/trending/today", "Dated hub: what is trending in India today"),
+            ("/trending/week", "Weekly roundup counted from TRENDVERSE's own snapshots"),
+            ("/movers", "Stories climbing fastest and how many publishers carry them"),
+            ("/categories", "All 18 trending categories"),
+            ("/search", "Keyword search across every category"),
+            ("/explainer", "Evergreen explainers on how trending data works"),
+            ("/poll", "The daily trending poll"),
+            ("/about", "What TRENDVERSE is and how its numbers are produced"),
+            ("/api", "Public REST API documentation"),
+            ("/contact", "Contact details")
+        };
+
+        var data = new List<(string Path, string Description)>
+        {
+            ("/api/trending", "All trending topics as JSON"),
+            ("/api/movers", "Velocity and cross-source counts as JSON"),
+            ("/api/categories", "Categories with live topic counts as JSON"),
+            ("/feed.xml", "RSS feed of the top topics"),
+            ("/sitemap.xml", "XML sitemap"),
+            ("/news-sitemap.xml", "Google News sitemap"),
+            ("/data/trends.csv", "Trend dataset as CSV")
+        };
+
+        return LlmsTxtBuilder.Build(SiteUrl, pages, data);
+    }
+
+    /// <inheritdoc />
+    public async Task<string> BuildDatasetCsvAsync(CancellationToken ct = default)
+    {
+        var snapshot = await _trendingService.GetSnapshotAsync(ct).ConfigureAwait(false);
+
+        static string Cell(string? value)
+        {
+            if (string.IsNullOrEmpty(value))
+                return string.Empty;
+
+            // Quote every value that could otherwise break the row, and neutralise the
+            // leading characters a spreadsheet would read as a formula.
+            var safe = value.Replace("\"", "\"\"").Replace("\r", " ").Replace("\n", " ").Trim();
+            if (safe.Length > 0 && (safe[0] == '=' || safe[0] == '+' || safe[0] == '-' || safe[0] == '@'))
+                safe = "'" + safe;
+
+            return $"\"{safe}\"";
+        }
+
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("id,title,category,source,published_at_utc,rank,traffic,url,live");
+
+        foreach (var topic in snapshot.Topics)
+        {
+            sb.Append(Cell(topic.Id)).Append(',')
+              .Append(Cell(topic.Title)).Append(',')
+              .Append(Cell(topic.Category)).Append(',')
+              .Append(Cell(topic.Source)).Append(',')
+              .Append(Cell(topic.PublishedAt.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ"))).Append(',')
+              .Append(topic.Rank?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty).Append(',')
+              .Append(Cell(topic.Traffic)).Append(',')
+              .Append(Cell(topic.Url)).Append(',')
+              .Append(topic.IsLive ? "true" : "false")
+              .AppendLine();
+        }
+
+        return sb.ToString();
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<string>> GetIndexableUrlsAsync(CancellationToken ct = default)
+    {
+        var urls = new List<string>
+        {
+            AbsoluteUrl("/"),
+            AbsoluteUrl("/trending"),
+            AbsoluteUrl("/trending/today"),
+            AbsoluteUrl("/movers")
+        };
+
+        try
+        {
+            var topics = await _trendingService.GetTopAsync(40, ct).ConfigureAwait(false);
+            urls.AddRange(topics
+                .Where(t => !string.IsNullOrWhiteSpace(t.Id))
+                .Select(t => AbsoluteUrl($"/topic/{t.Id}")));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "IndexNow URL lookup failed.");
+        }
+
+        return urls;
     }
 }

@@ -1,0 +1,194 @@
+@using Trendverse.Web.Services.Core
+@model Trendverse.Web.Models.ViewModels.MoversViewModel
+@{
+    var hasData = Model.Rising.Count > 0 || Model.Newcomers.Count > 0 || Model.CrossSource.Count > 0;
+    var fresh = Model.LastRecordedAt.HasValue
+        ? RelativeTime.Ago(Model.LastRecordedAt.Value, Model.GeneratedAt)
+        : "not yet recorded";
+}
+
+<section class="tv-page-head">
+    <div class="container">
+        <div class="tv-breadcrumb">
+            <a href="/">Home</a> / <a href="/trending">Trending</a> / Movers
+        </div>
+
+        <h1 class="tv-display tv-section-title mb-2">Trending Movers</h1>
+        <p class="tv-section-sub mb-0">
+            What is climbing, what just appeared and how many publishers are carrying each story.
+            Every number here is counted by TRENDVERSE from its own snapshots — no upstream source
+            publishes it.
+        </p>
+
+        <div class="tv-live-note mt-3">
+            <i class="bi bi-activity"></i>
+            <span>@Model.TrackedCount stor@(Model.TrackedCount == 1 ? "y" : "ies") tracked</span>
+            <span class="tv-faint">·</span>
+            <span>@Model.SnapshotCount snapshot@(Model.SnapshotCount == 1 ? "" : "s") compared</span>
+            <span class="tv-faint">·</span>
+            <span>last folded in <strong class="tv-mono">@fresh</strong></span>
+            @if (Model.IsLive)
+            {
+                <span class="tv-badge tv-badge--live"><span class="tv-dot"></span> Live</span>
+            }
+            else
+            {
+                <span class="tv-badge tv-badge--sample"><i class="bi bi-database"></i> Sample</span>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="pb-5">
+    <div class="container">
+        @if (!hasData)
+        {
+            <div class="tv-glass tv-empty">
+                <div class="tv-empty__icon"><i class="bi bi-hourglass-split"></i></div>
+                <h2>Movement appears after the second snapshot</h2>
+                <p>
+                    A mover is the difference between two moments, so the first live snapshot only
+                    records where every story started. The tracker keeps watching every few minutes —
+                    this page fills in on its own.
+                </p>
+                <div class="d-flex flex-wrap justify-content-center gap-2">
+                    <a class="tv-btn tv-btn--primary" href="/trending">See what is trending now</a>
+                    <a class="tv-btn" href="/trending/week">This week's roundup</a>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="row g-4">
+                <div class="col-12 col-lg-8">
+                    <div class="tv-glass p-4 mb-4">
+                        <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
+                            <div>
+                                <span class="tv-eyebrow">Velocity</span>
+                                <h2 class="tv-section-title mb-0" style="font-size:1.35rem;">Climbing fastest</h2>
+                            </div>
+                            <span class="tv-faint" style="font-size:.8rem;">Source rank now vs. the previous snapshot</span>
+                        </div>
+
+                        @foreach (var mover in Model.Rising)
+                        {
+                            var spark = SparklineBuilder.Build(mover.Observations);
+                            <article class="tv-mover">
+                                <div class="tv-mover__delta @(mover.RankDelta is > 0 ? "is-up" : mover.RankDelta is < 0 ? "is-down" : "is-flat")">
+                                    @if (mover.RankDelta is > 0)
+                                    {
+                                        <i class="bi bi-arrow-up-right"></i><span>+@mover.RankDelta</span>
+                                    }
+                                    else if (mover.RankDelta is < 0)
+                                    {
+                                        <i class="bi bi-arrow-down-right"></i><span>@mover.RankDelta</span>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-dash"></i><span>—</span>
+                                    }
+                                </div>
+
+                                <div class="tv-mover__body">
+                                    <a class="tv-mover__title" href="/topic/@mover.TopicId">@mover.Title</a>
+                                    <div class="tv-mover__meta">
+                                        <a href="/category/@mover.CategorySlug">@mover.Category</a>
+                                        @if (mover.Rank.HasValue)
+                                        {
+                                            <span class="tv-mono">rank #@mover.Rank</span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(mover.Traffic))
+                                        {
+                                            <span class="tv-badge tv-badge--trend"><i class="bi bi-fire"></i> @mover.Traffic</span>
+                                        }
+                                        <span class="tv-mono">@mover.SourceCount publisher@(mover.SourceCount == 1 ? "" : "s")</span>
+                                        <span class="tv-mono">first seen @RelativeTime.Ago(mover.FirstSeen, Model.GeneratedAt)</span>
+                                    </div>
+                                </div>
+
+                                @if (!string.IsNullOrEmpty(spark))
+                                {
+                                    <div class="tv-mover__spark" title="Movement over the last @mover.ObservationCount snapshots">
+                                        @Html.Raw(spark)
+                                    </div>
+                                }
+                            </article>
+                        }
+                    </div>
+                </div>
+
+                <aside class="col-12 col-lg-4">
+                    <div class="tv-glass p-4 mb-4">
+                        <span class="tv-eyebrow">Just arrived</span>
+                        <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">New to the radar</h2>
+
+                        @if (Model.Newcomers.Count == 0)
+                        {
+                            <p class="tv-muted mb-0" style="font-size:.9rem;">Nothing new since the last snapshot.</p>
+                        }
+                        else
+                        {
+                            @foreach (var mover in Model.Newcomers)
+                            {
+                                <div class="tv-statline">
+                                    <a href="/topic/@mover.TopicId">@mover.Title</a>
+                                    <span class="tv-mono tv-faint">@RelativeTime.Ago(mover.FirstSeen, Model.GeneratedAt)</span>
+                                </div>
+                            }
+                        }
+                    </div>
+
+                    <div class="tv-glass p-4 mb-4">
+                        <span class="tv-eyebrow">Corroboration</span>
+                        <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">Carried by the most publishers</h2>
+
+                        @if (Model.CrossSource.Count == 0)
+                        {
+                            <p class="tv-muted mb-0" style="font-size:.9rem;">No cross-source counts yet.</p>
+                        }
+                        else
+                        {
+                            var widest = Math.Max(1, Model.CrossSource.Max(m => m.SourceCount));
+                            @foreach (var mover in Model.CrossSource)
+                            {
+                                var width = Math.Max(10, (int)Math.Round(mover.SourceCount * 100.0 / widest));
+                                <div class="tv-bar-row">
+                                    <a class="tv-bar-row__label" href="/topic/@mover.TopicId">@mover.Title</a>
+                                    <div class="tv-bar" role="img" aria-label="@mover.SourceCount publishers carried this story">
+                                        <span class="tv-bar__fill" style="width:@width%"></span>
+                                    </div>
+                                    <span class="tv-bar-row__value">@mover.SourceCount</span>
+                                </div>
+                            }
+                        }
+                    </div>
+
+                    <div class="tv-glass p-4">
+                        <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">Where these numbers come from</h2>
+                        <p class="tv-muted mb-3" style="font-size:.9rem;line-height:1.7;">
+                            The rank and search-volume badges are copied unchanged from the source that
+                            published them. <strong>Movement, first-seen time and publisher counts are
+                            TRENDVERSE's own record</strong> — the site folds every live snapshot into a
+                            rolling history and compares one with the next. Nothing is estimated.
+                        </p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a class="tv-btn" href="/data/trends.csv" download>
+                                <i class="bi bi-filetype-csv"></i> Download the data
+                            </a>
+                            <a class="tv-btn" href="/api/movers" target="_blank" rel="noopener">
+                                <i class="bi bi-braces"></i> JSON
+                            </a>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+
+            <div class="tv-filters mt-4">
+                @foreach (var category in Model.Categories)
+                {
+                    <a class="tv-filter" href="/category/@category.Slug">@category.Name</a>
+                }
+            </div>
+        }
+    </div>
+</section>

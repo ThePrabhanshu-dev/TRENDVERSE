@@ -1,0 +1,122 @@
+@model Trendverse.Web.Models.ViewModels.WidgetViewModel
+@{
+    var embedBase = Model.SiteUrl.TrimEnd('/') + "/embed/trending";
+    var snippet = $"<iframe src=\"{embedBase}?category=cricket&count=5\" width=\"100%\" height=\"320\" style=\"border:0;border-radius:14px;overflow:hidden;\" loading=\"lazy\" title=\"Trending on TRENDVERSE\"></iframe>";
+}
+
+<section class="tv-page-head">
+    <div class="container">
+        <div class="tv-breadcrumb"><a href="/">Home</a> / Widget</div>
+        <h1 class="tv-display tv-section-title mb-2">Put live trends on your site</h1>
+        <p class="tv-section-sub mb-0">
+            Two lines of HTML, no API key, no tracking and no JavaScript from us. The widget shows
+            the same live topics the site shows, and every link inside it is marked
+            <code>rel="nofollow"</code>.
+        </p>
+    </div>
+</section>
+
+<section class="pb-5">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-12 col-lg-6">
+                <div class="tv-glass p-4">
+                    <span class="tv-eyebrow">Step 1</span>
+                    <h2 class="tv-section-title mb-3" style="font-size:1.25rem;">Pick what to show</h2>
+
+                    <div class="row g-3">
+                        <div class="col-12 col-sm-7">
+                            <label class="form-label tv-muted" for="widgetCategory" style="font-size:.85rem;">Category</label>
+                            <select class="tv-select w-100" id="widgetCategory" data-widget-category>
+                                <option value="">All categories</option>
+                                @foreach (var category in Model.Categories)
+                                {
+                                    <option value="@category.Slug">@category.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-12 col-sm-5">
+                            <label class="form-label tv-muted" for="widgetCount" style="font-size:.85rem;">Topics</label>
+                            <select class="tv-select w-100" id="widgetCount" data-widget-count>
+                                @for (var i = 3; i <= 10; i++)
+                                {
+                                    <option value="@i" selected="@(i == 5)">@i</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <span class="tv-eyebrow mt-4">Step 2</span>
+                    <h2 class="tv-section-title mb-3" style="font-size:1.25rem;">Copy this into your page</h2>
+
+                    <div class="tv-code">
+                        <button class="tv-code__copy" type="button"
+                                data-copy-value="@snippet"
+                                data-copy-message="Embed code copied"
+                                data-widget-base="@embedBase"
+                                data-widget-copy>
+                            <i class="bi bi-clipboard"></i> <span data-copy-label>Copy</span>
+                        </button>
+                        <pre><code data-widget-snippet>@snippet</code></pre>
+                    </div>
+
+                    <p class="tv-faint mt-3 mb-0" style="font-size:.8rem;">
+                        The height depends on the number of topics; 5 topics fits in about 320px.
+                        Add <code>style="border-radius:14px"</code> or drop it — it is only styling.
+                    </p>
+                </div>
+
+                <div class="tv-glass p-4 mt-4">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">The rules we hold ourselves to</h2>
+                    <ul class="tv-muted mb-0" style="font-size:.9rem;line-height:1.9;">
+                        <li><i class="bi bi-check2-circle me-2"></i>Every link carries <code>rel="nofollow"</code> — an embed is not a link scheme.</li>
+                        <li><i class="bi bi-check2-circle me-2"></i>The iframe is <code>noindex, nofollow</code>, so it can never outrank the real page.</li>
+                        <li><i class="bi bi-check2-circle me-2"></i>No cookies, no analytics, no third-party requests inside the frame.</li>
+                        <li><i class="bi bi-check2-circle me-2"></i>The data is the same live snapshot the site serves — never a stale copy.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-6">
+                <div class="tv-glass p-4 h-100">
+                    <span class="tv-eyebrow">Preview</span>
+                    <h2 class="tv-section-title mb-3" style="font-size:1.25rem;">What your readers will see</h2>
+
+                    <iframe class="tv-widget-preview"
+                            data-widget-preview
+                            data-widget-base="@embedBase"
+                            src="@(embedBase)?count=5"
+                            title="Preview of the TRENDVERSE trending widget"
+                            loading="lazy"
+                            style="width:100%;height:320px;border:0;border-radius:14px;"></iframe>
+
+                    <p class="tv-faint mt-3 mb-0" style="font-size:.8rem;">
+                        @if (Model.IsLive)
+                        {
+                            <span class="tv-badge tv-badge--live"><span class="tv-dot"></span> Live</span>
+                            <span class="ms-2">Snapshot generated @Model.GeneratedAt.UtcDateTime.ToString("dd MMM yyyy, HH:mm") UTC</span>
+                        }
+                        else
+                        {
+                            <span class="tv-badge tv-badge--sample"><i class="bi bi-database"></i> Sample</span>
+                            <span class="ms-2">Live sources are unreachable, so the preview shows the offline dataset.</span>
+                        }
+                    </p>
+
+                    <div class="tv-divider" style="margin:1.5rem 0;"></div>
+
+                    <h3 class="tv-section-title mb-2" style="font-size:1.05rem;">Want the raw data instead?</h3>
+                    <p class="tv-muted mb-3" style="font-size:.9rem;">
+                        The widget is a convenience wrapper. The same numbers are available as JSON
+                        and CSV, free and without a key.
+                    </p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a class="tv-btn" href="/api" data-nav-prefixes="/api"><i class="bi bi-braces"></i> API docs</a>
+                        <a class="tv-btn" href="/api/trending" target="_blank" rel="noopener"><i class="bi bi-filetype-json"></i> /api/trending</a>
+                        <a class="tv-btn" href="/data/trends.csv" download><i class="bi bi-filetype-csv"></i> trends.csv</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

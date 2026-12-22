@@ -120,6 +120,129 @@
     </div>
 </section>
 
+<!-- ============ MOVEMENT + POLL (the layer only TRENDVERSE can produce) ============ -->
+@if (Model.Movers.Count > 0 || Model.Poll is not null)
+{
+    <section class="py-5">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-12 col-lg-7 tv-reveal">
+                    <div class="tv-glass p-4 h-100">
+                        <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
+                            <div>
+                                <span class="tv-eyebrow">Original data</span>
+                                <h2 class="tv-section-title mb-0" style="font-size:1.35rem;">Climbing fastest</h2>
+                            </div>
+                            <a class="tv-btn" href="/movers">All movers <i class="bi bi-arrow-right"></i></a>
+                        </div>
+
+                        @if (Model.Movers.Count == 0)
+                        {
+                            <p class="tv-muted mb-0" style="font-size:.92rem;">
+                                Movement is the difference between two snapshots, so it appears once TRENDVERSE
+                                has seen the live feed twice. The tracker keeps watching every few minutes.
+                            </p>
+                        }
+                        else
+                        {
+                            var index = 0;
+                            @foreach (var mover in Model.Movers)
+                            {
+                                index++;
+                                <div class="tv-rail-mover">
+                                    <span class="tv-rail-mover__rank">@index</span>
+                                    <div class="tv-rail-mover__body">
+                                        <a class="tv-rail-mover__title" href="/topic/@mover.TopicId" title="@mover.Title">@mover.Title</a>
+                                        <span class="tv-rail-mover__meta">
+                                            @mover.Category · @mover.SourceCount publisher@(mover.SourceCount == 1 ? "" : "s")
+                                            · seen @RelativeTime.Ago(mover.FirstSeen, Model.GeneratedAt)
+                                        </span>
+                                    </div>
+                                    <span class="tv-rail-mover__delta @(mover.RankDelta is > 0 ? "is-up" : mover.RankDelta is < 0 ? "is-down" : "is-flat")">
+                                        @if (mover.RankDelta is > 0)
+                                        {
+                                            <i class="bi bi-arrow-up-right"></i>
+                                            <text>+@mover.RankDelta</text>
+                                        }
+                                        else if (mover.RankDelta is < 0)
+                                        {
+                                            <i class="bi bi-arrow-down-right"></i>
+                                            <text>@mover.RankDelta</text>
+                                        }
+                                        else if (mover.Rank.HasValue)
+                                        {
+                                            <text>#@mover.Rank</text>
+                                        }
+                                        else
+                                        {
+                                            <text>new</text>
+                                        }
+                                    </span>
+                                </div>
+                            }
+
+                            <p class="tv-faint mt-3 mb-0" style="font-size:.78rem;">
+                                Rank movement is counted by TRENDVERSE from its own snapshots. No upstream source publishes it.
+                            </p>
+                        }
+                    </div>
+                </div>
+
+                <div class="col-12 col-lg-5 tv-reveal">
+                    @if (Model.Poll is { } poll)
+                    {
+                        <div class="tv-glass p-4 h-100 tv-poll" data-poll data-poll-day="@poll.Day">
+                            <span class="tv-eyebrow"><i class="bi bi-bar-chart"></i> Poll of the day</span>
+                            <h2 class="tv-section-title mt-2 mb-3" style="font-size:1.25rem;">@poll.Question</h2>
+
+                            <form data-poll-form data-poll-endpoint="/api/poll/vote" novalidate>
+                                @foreach (var option in poll.Options)
+                                {
+                                    var share = poll.TotalVotes == 0 ? 0 : Math.Round(option.Votes * 100.0 / poll.TotalVotes, 1);
+                                    <label class="tv-poll__option" data-poll-option="@option.Id">
+                                        <input type="radio" name="optionId" value="@option.Id" />
+                                        <span class="tv-poll__bar" data-poll-bar style="width:@(share.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></span>
+                                        <span class="tv-poll__label">@option.Title</span>
+                                        <span class="tv-poll__share tv-mono" data-poll-share>@share.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%</span>
+                                    </label>
+                                }
+
+                                <div class="d-flex flex-wrap align-items-center gap-3 mt-3">
+                                    <button class="tv-btn tv-btn--primary" type="submit" data-poll-submit>
+                                        <i class="bi bi-check2-circle"></i> Vote
+                                    </button>
+                                    <span class="tv-muted tv-mono" data-poll-total>
+                                        @poll.TotalVotes vote@(poll.TotalVotes == 1 ? "" : "s") so far
+                                    </span>
+                                </div>
+
+                                <p class="tv-poll__status" data-poll-status role="status" aria-live="polite"></p>
+                            </form>
+
+                            <p class="tv-faint mt-2 mb-0" style="font-size:.78rem;">
+                                Anonymous, one vote a day, and a new question at midnight IST.
+                                <a href="/poll">Open the poll page</a>.
+                            </p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="tv-glass p-4 h-100 d-flex flex-column justify-content-center">
+                            <span class="tv-eyebrow">Poll of the day</span>
+                            <h2 class="tv-section-title mb-2" style="font-size:1.25rem;">Today's question is not ready yet</h2>
+                            <p class="tv-muted mb-3" style="font-size:.92rem;">
+                                A poll is only ever built from live trending stories, so there is nothing honest
+                                to ask about while the live sources are unreachable.
+                            </p>
+                            <a class="tv-btn align-self-start" href="/poll">Open the poll page</a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+}
+
 <!-- ============ TOP 10 ============ -->
 <section class="py-5">
     <div class="container">

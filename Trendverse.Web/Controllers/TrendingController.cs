@@ -12,17 +12,23 @@ public sealed class TrendingController : Controller
     private readonly ICategoryCountProvider _categories;
     private readonly ISeoService _seo;
     private readonly IWeeklyRoundupService _roundup;
+    private readonly ITrendVelocityService _velocity;
+    private readonly IReactionService _reactions;
 
     public TrendingController(
         ITrendingService trending,
         ICategoryCountProvider categories,
         ISeoService seo,
-        IWeeklyRoundupService roundup)
+        IWeeklyRoundupService roundup,
+        ITrendVelocityService velocity,
+        IReactionService reactions)
     {
         _trending = trending;
         _categories = categories;
         _seo = seo;
         _roundup = roundup;
+        _velocity = velocity;
+        _reactions = reactions;
     }
 
     [HttpGet]
@@ -211,7 +217,11 @@ public sealed class TrendingController : Controller
             RelatedTopics = related,
             RelatedStories = relatedStories,
             Categories = _categories.GetCategories(),
-            IsLive = snapshot.IsLive
+            IsLive = snapshot.IsLive,
+            // The site's own record of this story, and the anonymous reaction tallies.
+            Mover = _velocity.Find(topic.Id),
+            Reactions = _reactions.Get(topic.Id),
+            GeneratedAt = snapshot.GeneratedAt
         });
     }
 }

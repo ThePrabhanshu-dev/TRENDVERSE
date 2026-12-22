@@ -1,0 +1,59 @@
+{
+  "id": "/",
+  "name": "TRENDVERSE — What's Trending Right Now",
+  "short_name": "TRENDVERSE",
+  "description": "Discover what's trending around you: live topics, stories and categories aggregated from free public sources, plus the movement between snapshots that only TRENDVERSE records.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#05060f",
+  "theme_color": "#05060f",
+  "categories": ["news", "magazines", "utilities"],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/img/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Trending now",
+      "short_name": "Trending",
+      "description": "The live trending feed",
+      "url": "/trending",
+      "icons": [{ "src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Movers",
+      "short_name": "Movers",
+      "description": "What is climbing fastest, counted by TRENDVERSE",
+      "url": "/movers",
+      "icons": [{ "src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Today's poll",
+      "short_name": "Poll",
+      "description": "Vote on today's trending question",
+      "url": "/poll",
+      "icons": [{ "src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

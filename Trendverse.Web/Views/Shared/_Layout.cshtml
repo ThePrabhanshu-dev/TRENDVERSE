@@ -1,4 +1,5 @@
 ﻿@inject Trendverse.Web.Services.Core.IVisitorCounter VisitorCounter
+@inject Trendverse.Web.Services.Core.ITrendingService TrendingService
 @inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnvironment
 @inject Trendverse.Web.Services.Seo.ISeoService SeoService
 @inject Microsoft.Extensions.Options.IOptions<Trendverse.Web.Services.Core.AdOptions> AdSettings
@@ -22,6 +23,21 @@
     var analytics = AnalyticsSettings.Value;
     var extraJsonLd = ViewData["JsonLd"] as IEnumerable<string> ?? Array.Empty<string>();
     var visitorStats = VisitorCounter.GetStats();
+    // The live ticker is server-rendered on purpose: the links stay crawlable and the page
+    // reads correctly before any JavaScript runs.
+    IReadOnlyList<Trendverse.Web.Models.TrendingTopic> tickerTopics = Array.Empty<Trendverse.Web.Models.TrendingTopic>();
+    try
+    {
+        tickerTopics = (await TrendingService.GetSnapshotAsync(Context.RequestAborted))
+            .Topics
+            .Where(t => !string.IsNullOrWhiteSpace(t.Title))
+            .Take(12)
+            .ToList();
+    }
+    catch (Exception)
+    {
+        // The ticker is decorative - an unreachable source must never take the page down.
+    }
     // Production serves the minified assets (see npm run build:assets); development keeps the
     // readable sources so edits show up without a rebuild step.
     var useMinifiedAssets = !HostEnvironment.IsDevelopment();
@@ -39,8 +55,13 @@
     <meta name="theme-color" content="#05060f" />
     <meta name="color-scheme" content="dark light" />
     <meta name="robots" content="@robots" />
-    <meta name="googlebot" content="@robots" />
+    <meta name="googlebot" content="@robots, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <link rel="canonical" href="@canonical" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="TRENDVERSE" />
     <meta property="og:title" content="@fullTitle" />
     <meta property="og:description" content="@description" />
     <meta property="og:type" content="@ogType" />
@@ -81,6 +102,10 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" asp-append-version="true" />
     <link rel="stylesheet" href="@cssHref" asp-append-version="true" />
+    @* Google's "Add to favourites" button. The script renders the button into the
+       element below and, on click, takes the reader to their own Google account to save
+       the site - nothing about the reader is sent anywhere by this page. *@
+    <script async src="https://news.google.com/swg/js/v1/publisher.js"></script>
     @* Structured data (schema.org JSON-LD) - the site-wide graph plus any page-specific block.
        The whole <script> element is emitted raw so the MIME type keeps a literal '+'. *@
     @Html.Raw(Trendverse.Web.Services.Seo.StructuredDataBuilder.ScriptTag(
@@ -125,10 +150,10 @@
                         </div>
                     </div>
 
+                    <a class="tv-nav__link" href="/movers">Movers</a>
+                    <a class="tv-nav__link" href="/poll">Poll</a>
                     <a class="tv-nav__link" href="/categories" data-nav-prefixes="/category">Categories</a>
                     <a class="tv-nav__link" href="/search">Search</a>
-                    <a class="tv-nav__link" href="/explainer">Explainer</a>
-                    <a class="tv-nav__link" href="/newsletter">Newsletter</a>
 
                     <div class="tv-nav__group" data-nav-group>
                         <button class="tv-nav__link tv-nav__toggle" type="button" data-nav-toggle
@@ -136,6 +161,9 @@
                             More <i class="bi bi-chevron-down tv-nav__caret" aria-hidden="true"></i>
                         </button>
                         <div class="tv-nav__menu" data-nav-menu>
+                            <a class="tv-nav__item" href="/explainer">Explainer</a>
+                            <a class="tv-nav__item" href="/newsletter">Newsletter</a>
+                            <a class="tv-nav__item" href="/widget">Embed widget</a>
                             <a class="tv-nav__item" href="/about">About</a>
                             <a class="tv-nav__item" href="/supporters">Supporters</a>
                             <a class="tv-nav__item" href="/hire">Hire me</a>
@@ -151,8 +179,18 @@
                         <span class="tv-visitors-live__count" data-visitors-online>@visitorStats.VisitorsOnline</span>
                         <span class="tv-visitors-live__label">online</span>
                     </span>
+                    <button class="tv-icon-btn" type="button" data-palette-open aria-label="Open the command palette" title="Quick jump (press /)">
+                        <i class="bi bi-command"></i>
+                    </button>
+                    <button class="tv-icon-btn" type="button" data-saved-open aria-label="Open your saved topics" title="Saved topics">
+                        <i class="bi bi-bookmark"></i>
+                        <span class="tv-icon-btn__count" data-saved-count hidden>0</span>
+                    </button>
                     <button class="tv-icon-btn" type="button" data-theme-toggle aria-label="Switch to light mode" title="Light mode">
                         <i class="bi bi-sun-fill"></i>
+                    </button>
+                    <button class="tv-btn tv-btn--primary d-none d-sm-inline-flex" type="button" data-install-app hidden>
+                        <i class="bi bi-download"></i><span>Install app</span>
                     </button>
                     <a class="tv-btn tv-btn--primary d-none d-sm-inline-flex" href="/hire">
                         <i class="bi bi-briefcase"></i><span>Hire me</span>
@@ -164,6 +202,35 @@
             </nav>
         </div>
     </header>
+
+    @if (tickerTopics.Count > 0)
+    {
+        <div class="tv-ticker" role="region" aria-label="Trending right now">
+            <span class="tv-ticker__label"><span class="tv-dot"></span> Live</span>
+            <div class="tv-ticker__viewport">
+                <div class="tv-ticker__track" data-ticker>
+                    @* The list is printed twice so the marquee can loop seamlessly; the copy is
+                       hidden from assistive tech so nothing is announced twice. *@
+                    @for (var pass = 0; pass < 2; pass++)
+                    {
+                        @foreach (var tickerTopic in tickerTopics)
+                        {
+                            <a class="tv-ticker__item" href="/topic/@tickerTopic.Id"
+                               aria-hidden="@(pass == 1 ? "true" : null)"
+                               tabindex="@(pass == 1 ? "-1" : null)">
+                                @if (tickerTopic.Rank.HasValue)
+                                {
+                                    <span class="tv-ticker__rank tv-mono">#@tickerTopic.Rank</span>
+                                }
+                                <span>@tickerTopic.Title</span>
+                            </a>
+                        }
+                    }
+                </div>
+            </div>
+            <a class="tv-ticker__more" href="/movers">Movers <i class="bi bi-arrow-right"></i></a>
+        </div>
+    }
 
     <main id="main">
         @RenderBody()
@@ -216,10 +283,13 @@
                     <a href="/trending">Trending Now</a><br />
                     <a href="/trending/today">Trending Today</a><br />
                     <a href="/trending/week">This Week</a><br />
+                    <a href="/movers">Trending Movers</a><br />
+                    <a href="/poll">Today's Poll</a><br />
                     <a href="/categories">All Categories</a><br />
                     <a href="/search">Search Topics</a><br />
                     <a href="/explainer">Explainer</a><br />
                     <a href="/newsletter">Newsletter</a><br />
+                    <a href="/widget">Embed the widget</a><br />
                     <a href="/about">About TRENDVERSE</a><br />
                     <a href="/supporters">Supporters</a><br />
                     <a href="/support">Support us (UPI)</a><br />
@@ -242,10 +312,14 @@
                     <a href="/api">API documentation</a><br />
                     <a href="/api/trending" target="_blank" rel="noopener">GET /api/trending</a><br />
                     <a href="/api/trending/top" target="_blank" rel="noopener">GET /api/trending/top</a><br />
+                    <a href="/api/movers" target="_blank" rel="noopener">GET /api/movers</a><br />
                     <a href="/api/categories" target="_blank" rel="noopener">GET /api/categories</a><br />
                     <a href="/api/news/latest" target="_blank" rel="noopener">GET /api/news/latest</a><br />
+                    <a href="/data/trends.csv" download><i class="bi bi-filetype-csv"></i> trends.csv</a><br />
                     <a href="/feed.xml" target="_blank" rel="noopener"><i class="bi bi-rss"></i> RSS feed</a><br />
                     <a href="/sitemap.xml" target="_blank" rel="noopener"><i class="bi bi-diagram-3"></i> Sitemap</a><br />
+                    <a href="/news-sitemap.xml" target="_blank" rel="noopener"><i class="bi bi-newspaper"></i> News sitemap</a><br />
+                    <a href="/llms.txt" target="_blank" rel="noopener"><i class="bi bi-robot"></i> llms.txt</a><br />
                     <a href="https://github.com/ThePrabhanshu-dev/TRENDVERSE" target="_blank" rel="noopener">
                         <i class="bi bi-github"></i> GitHub
                     </a><br />
@@ -255,16 +329,69 @@
                 </div>
             </div>
 
+            <div class="tv-footer__save">
+                @* Google's own button: it renders only when the publisher script is allowed. *@
+                <div google-favorites-btn data-theme="dark"></div>
+            </div>
+
             <div class="tv-footer__bottom">
                 <span>&copy; @DateTime.UtcNow.Year TRENDVERSE — built with ASP.NET Core MVC &amp; Web API on .NET 10.</span>
                 <span class="tv-faint">Content is aggregated from public RSS feeds. All articles link back to their original publishers.</span>
             </div>
+
+            <p class="tv-footer__attribution">
+                Rank and search-volume badges are published by their source. Movement, first-seen
+                time and publisher counts are TRENDVERSE's own record, counted from its snapshots.
+                Data source: <a href="https://www.google.com/trends" target="_blank" rel="noopener">Google Trends</a>.
+            </p>
         </div>
     </footer>
 
     <button class="tv-to-top" type="button" data-back-to-top aria-label="Back to top">
         <i class="bi bi-arrow-up"></i>
     </button>
+
+    @* ---------- Command palette (press "/" or Ctrl/Cmd+K) ---------- *@
+    <div class="tv-palette" data-palette hidden>
+        <div class="tv-palette__backdrop" data-palette-close></div>
+        <div class="tv-palette__dialog" role="dialog" aria-modal="true" aria-label="Quick jump">
+            <div class="tv-palette__search">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <label class="visually-hidden" for="tvPaletteInput">Search TRENDVERSE</label>
+                <input id="tvPaletteInput" type="search" data-palette-input autocomplete="off"
+                       placeholder="Jump to a page, a category or a saved topic…" />
+                <kbd class="tv-palette__kbd">Esc</kbd>
+            </div>
+            <div class="tv-palette__results" data-palette-results role="listbox" aria-label="Suggestions"></div>
+            <p class="tv-palette__hint tv-faint">
+                Type to filter · <kbd>Enter</kbd> to open · <kbd>Esc</kbd> to close
+            </p>
+        </div>
+    </div>
+
+    @* ---------- Saved topics (localStorage only, never sent anywhere) ---------- *@
+    <aside class="tv-drawer" data-saved-drawer hidden aria-label="Your saved topics">
+        <div class="tv-drawer__backdrop" data-saved-close></div>
+        <div class="tv-drawer__panel" role="dialog" aria-modal="true" aria-label="Saved topics">
+            <div class="tv-drawer__head">
+                <h2 class="tv-section-title mb-0" style="font-size:1.15rem;">
+                    <i class="bi bi-bookmark-fill"></i> Saved topics
+                </h2>
+                <button class="tv-icon-btn" type="button" data-saved-close aria-label="Close saved topics">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <p class="tv-faint mb-3" style="font-size:.8rem;">
+                Stored in this browser only. No account, no sync, nothing leaves your device.
+            </p>
+            <div class="tv-drawer__list" data-saved-list></div>
+            <div class="tv-drawer__foot">
+                <button class="tv-btn" type="button" data-saved-clear>
+                    <i class="bi bi-trash3"></i> Clear all
+                </button>
+            </div>
+        </div>
+    </aside>
 
     <div class="tv-toast" role="status" aria-live="polite" data-toast></div>
 

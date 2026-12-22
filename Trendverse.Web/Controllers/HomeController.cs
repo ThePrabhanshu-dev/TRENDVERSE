@@ -13,17 +13,23 @@ public sealed class HomeController : Controller
     private readonly ITrendingService _trending;
     private readonly ICategoryCountProvider _categories;
     private readonly ISeoService _seo;
+    private readonly ITrendVelocityService _velocity;
+    private readonly IDailyPollService _polls;
     private readonly ContactOptions _contact;
 
     public HomeController(
         ITrendingService trending,
         ICategoryCountProvider categories,
         ISeoService seo,
+        ITrendVelocityService velocity,
+        IDailyPollService polls,
         IOptions<ContactOptions> contact)
     {
         _trending = trending;
         _categories = categories;
         _seo = seo;
+        _velocity = velocity;
+        _polls = polls;
         _contact = contact.Value;
     }
 
@@ -43,7 +49,11 @@ public sealed class HomeController : Controller
             Categories = categories,
             GeneratedAt = snapshot.GeneratedAt,
             IsLive = snapshot.IsLive,
-            LiveSources = snapshot.LiveSources
+            LiveSources = snapshot.LiveSources,
+            // The original-value rails. Both are empty until the site has recorded at least
+            // one live snapshot, and the views render their empty states rather than filler.
+            Movers = _velocity.GetMovers(6),
+            Poll = await _polls.GetTodayAsync(ct)
         };
 
         if (!snapshot.IsLive && snapshot.Message is not null)

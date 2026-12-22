@@ -8,15 +8,15 @@ namespace Trendverse.Web.Filters;
 /// </summary>
 public sealed class VisitorCounterMiddleware
 {
-    private static readonly string[] IgnoredPrefixes =
-    {
-        "/api", "/css", "/js", "/img", "/lib", "/fonts", "/_framework", "/_blazor", "/_content"
-    };
-
     private static readonly string[] IgnoredFiles =
     {
-        "/robots.txt", "/sitemap.xml", "/feed.xml", "/ads.txt",
-        "/favicon.ico", "/site.webmanifest", "/manifest.json"
+        "/robots.txt", "/sitemap.xml", "/news-sitemap.xml", "/feed.xml", "/ads.txt", "/llms.txt",
+        "/favicon.ico", "/site.webmanifest", "/manifest.json", "/manifest.webmanifest", "/sw.js"
+    };
+
+    private static readonly string[] IgnoredPrefixes =
+    {
+        "/api", "/css", "/js", "/img", "/lib", "/fonts", "/data", "/embed", "/_framework", "/_blazor", "/_content"
     };
 
     /// <summary>Paths that must never be counted (error pages are re-executed).</summary>

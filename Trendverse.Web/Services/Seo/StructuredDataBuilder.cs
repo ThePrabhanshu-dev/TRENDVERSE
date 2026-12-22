@@ -283,6 +283,42 @@ public static class StructuredDataBuilder
         return Serialize(payload);
     }
 
+    /// <summary>
+    /// Dataset markup for the trend data TRENDVERSE publishes. Search engines and data
+    /// catalogues use it to understand that /data/trends.csv is a downloadable dataset
+    /// rather than a page.
+    /// </summary>
+    public static string Dataset(string siteUrl, string name, string description,
+        string distributionPath = "/data/trends.csv")
+    {
+        var payload = new Dictionary<string, object?>
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = "Dataset",
+            ["name"] = name,
+            ["description"] = description,
+            ["url"] = SeoUrlBuilder.Absolute(siteUrl, "/movers"),
+            ["creator"] = new Dictionary<string, object?>
+            {
+                ["@type"] = "Organization",
+                ["name"] = SeoMetadata.SiteName
+            },
+            ["isAccessibleForFree"] = true,
+            ["license"] = "https://creativecommons.org/licenses/by/4.0/",
+            ["distribution"] = new object[]
+            {
+                new Dictionary<string, object?>
+                {
+                    ["@type"] = "DataDownload",
+                    ["encodingFormat"] = "text/csv",
+                    ["contentUrl"] = SeoUrlBuilder.Absolute(siteUrl, distributionPath)
+                }
+            }
+        };
+
+        return Serialize(payload);
+    }
+
     /// <summary>Serialises a payload to compact JSON-LD.</summary>
     public static string Serialize(object payload) => JsonSerializer.Serialize(payload, Options);
 

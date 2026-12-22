@@ -86,7 +86,19 @@ public class VisitorCounterMiddlewareTests
     [Fact]
     public async Task InvokeAsync_IgnoresSeoEndpointsAndErrorPages()
     {
-        foreach (var path in new[] { "/robots.txt", "/sitemap.xml", "/Home/Error" })
+        foreach (var path in new[] { "/robots.txt", "/sitemap.xml", "/news-sitemap.xml", "/llms.txt", "/Home/Error" })
+        {
+            var (counter, _) = await RunAsync(CreateContext("GET", path));
+            Assert.Empty(counter.Visits);
+        }
+    }
+
+    [Fact]
+    public async Task InvokeAsync_IgnoresMachineReadableDataAndEmbeds()
+    {
+        // The CSV dataset, the service worker, the web app manifest and the widget iframe
+        // are all rendered by other people's pages or tools - never a person browsing.
+        foreach (var path in new[] { "/data/trends.csv", "/sw.js", "/manifest.webmanifest", "/embed/trending?category=cricket" })
         {
             var (counter, _) = await RunAsync(CreateContext("GET", path));
             Assert.Empty(counter.Visits);

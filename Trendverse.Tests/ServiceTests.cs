@@ -239,8 +239,18 @@ public class SampleDataProviderTests
 
 public class TrendingRefreshServiceTests
 {
-    private static TrendingRefreshService Create(CountingTrendingService trending, StubWeeklyRoundupService? roundup = null) =>
-        new(trending, roundup ?? new StubWeeklyRoundupService(), NullLogger<TrendingRefreshService>.Instance);
+    private static TrendingRefreshService Create(
+        CountingTrendingService trending,
+        StubWeeklyRoundupService? roundup = null,
+        StubTrendVelocityService? velocity = null,
+        StubIndexNowService? indexNow = null) =>
+        new(
+            trending,
+            roundup ?? new StubWeeklyRoundupService(),
+            velocity ?? new StubTrendVelocityService(),
+            TestSeo.Create(),
+            indexNow ?? new StubIndexNowService(),
+            NullLogger<TrendingRefreshService>.Instance);
 
     private static async Task WaitForCallsAsync(CountingTrendingService trending, int atLeast)
     {
@@ -259,6 +269,65 @@ public class TrendingRefreshServiceTests
         {
             await WaitForCallsAsync(trending, 1);
             Assert.True(trending.SnapshotCalls >= 1);
+        }
+        finally
+        {
+            await service.StopAsync(CancellationToken.None);
+        }
+    }
+
+    [Fact]
+    public async Task StartAsync_FoldsEverySnapshotIntoTheVelocityHistory()
+    {
+        var trending = new CountingTrendingService();
+        var velocity = new StubTrendVelocityService();
+        var service = Create(trending, velocity: velocity);
+
+        await service.StartAsync(CancellationToken.None);
+        try
+        {
+            await WaitForCallsAsync(trending, 1);
+            Assert.NotEmpty(velocity.Recorded);
+        }
+        finally
+        {
+            await service.StopAsync(CancellationToken.None);
+        }
+    }
+
+    [Fact]
+    public async Task StartAsync_DoesNotPingIndexNowWhileTheFeatureIsOff()
+    {
+        var trending = new CountingTrendingService();
+        var indexNow = new StubIndexNowService { IsEnabled = false };
+        var service = Create(trending, indexNow: indexNow);
+
+        await service.StartAsync(CancellationToken.None);
+        try
+        {
+            await WaitForCallsAsync(trending, 1);
+            Assert.Empty(indexNow.SubmittedUrls);
+        }
+        finally
+        {
+            await service.StopAsync(CancellationToken.None);
+        }
+    }
+
+    [Fact]
+    public async Task StartAsync_PingsIndexNowWithIndexableUrlsOnceTheFeatureIsOn()
+    {
+        var trending = new CountingTrendingService();
+        var indexNow = new StubIndexNowService { IsEnabled = true };
+        var service = Create(trending, indexNow: indexNow);
+
+        await service.StartAsync(CancellationToken.None);
+        try
+        {
+            for (var i = 0; i < 200 && indexNow.SubmittedUrls.Count == 0; i++)
+                await Task.Delay(25);
+
+            Assert.Contains(indexNow.SubmittedUrls, u => u.EndsWith("/movers", StringComparison.Ordinal));
         }
         finally
         {

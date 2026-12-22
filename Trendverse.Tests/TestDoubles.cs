@@ -58,6 +58,115 @@ internal sealed class StubWeeklyRoundupService : IWeeklyRoundupService
     public WeeklyRoundup Build(int days = 7) => Roundup;
 }
 
+/// <summary>
+/// Records what the refresh worker folded into the velocity history, so the tests can
+/// assert that the original-value layer is fed on every cycle.
+/// </summary>
+internal sealed class StubTrendVelocityService : ITrendVelocityService
+{
+    private readonly List<TrendingSnapshot> _recorded = new();
+
+    public IReadOnlyList<TrendingSnapshot> Recorded => _recorded;
+
+    public int SnapshotCount { get; set; }
+
+    public DateTimeOffset? LastRecordedAt { get; set; }
+
+    public Task RecordAsync(TrendingSnapshot snapshot, CancellationToken ct = default)
+    {
+        _recorded.Add(snapshot);
+        return Task.CompletedTask;
+    }
+
+    public IReadOnlyList<TrendMover> GetMovers(int count = 12) => Array.Empty<TrendMover>();
+
+    public IReadOnlyList<TrendMover> GetNewcomers(int count = 12) => Array.Empty<TrendMover>();
+
+    public IReadOnlyList<TrendMover> GetCrossSource(int count = 12) => Array.Empty<TrendMover>();
+
+    public IReadOnlyList<TrendMover> GetAll(int count = 200) => Array.Empty<TrendMover>();
+
+    public TrendMover? Find(string? topicId) => null;
+}
+
+/// <summary>
+/// An IndexNow client that never leaves the process. It records what it was asked to send
+/// so tests can assert the refresh worker only pings when the feature is switched on.
+/// </summary>
+internal sealed class StubIndexNowService : IIndexNowService
+{
+    public bool IsEnabled { get; set; }
+
+    public List<string> SubmittedUrls { get; } = new();
+
+    public Task<int> NotifyAsync(IEnumerable<string> absoluteUrls, CancellationToken ct = default)
+    {
+        if (!IsEnabled)
+            return Task.FromResult(0);
+
+        SubmittedUrls.AddRange(absoluteUrls);
+        return Task.FromResult(SubmittedUrls.Count);
+    }
+}
+
+/// <summary>
+/// An in-memory reaction tally, so controller tests do not touch the file system.
+/// </summary>
+internal sealed class StubReactionService : IReactionService
+{
+    public Dictionary<string, int> Votes { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public TopicReactions Get(string? topicId)
+    {
+        var counts = ReactionKinds.All.ToDictionary(k => k, _ => 0, StringComparer.OrdinalIgnoreCase);
+        foreach (var (key, value) in Votes)
+            counts[key] = value;
+
+        return new TopicReactions(topicId ?? string.Empty, counts, DateTimeOffset.UnixEpoch);
+    }
+
+    public Task<TopicReactions?> VoteAsync(string? topicId, string? kind, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(topicId) || ReactionKinds.Normalize(kind) is null)
+            return Task.FromResult<TopicReactions?>(null);
+
+        var key = kind!.Trim().ToLowerInvariant();
+        Votes[key] = (Votes.TryGetValue(key, out var current) ? current : 0) + 1;
+        return Task.FromResult<TopicReactions?>(Get(topicId));
+    }
+}
+
+/// <summary>
+/// A poll that always returns the same question, so the homepage and poll page can be
+/// rendered in tests without live data.
+/// </summary>
+internal sealed class StubDailyPollService : IDailyPollService
+{
+    public DailyPoll? Poll { get; set; }
+
+    public List<string> Votes { get; } = new();
+
+    public Task<DailyPoll?> GetTodayAsync(CancellationToken ct = default) => Task.FromResult(Poll);
+
+    public Task<DailyPoll?> VoteAsync(string? optionId, CancellationToken ct = default)
+    {
+        if (Poll is null || string.IsNullOrWhiteSpace(optionId))
+            return Task.FromResult<DailyPoll?>(null);
+
+        var index = Array.FindIndex(Poll.Options, o => string.Equals(o.Id, optionId, StringComparison.OrdinalIgnoreCase));
+        if (index < 0)
+            return Task.FromResult<DailyPoll?>(null);
+
+        Votes.Add(optionId!);
+
+        var options = Poll.Options.ToArray();
+        options[index] = options[index] with { Votes = options[index].Votes + 1 };
+        Poll = Poll with { Options = options };
+
+        return Task.FromResult<DailyPoll?>(Poll);
+    }
+}
+
 /// <summary>Counts how often the background refresh worker polled for a snapshot.</summary>
 internal sealed class CountingTrendingService : ITrendingService
 {

@@ -77,7 +77,11 @@ The site is running publicly through a Cloudflare quick tunnel:
 - **Most Popular Today** — only topics that carry a genuine popularity signal (Google Trends rank + approximate search volume).
 - **Latest Trending Stories** — most recently published articles across all sources.
 - **18 Trending Categories** — Artificial Intelligence, Technology, India News, World News, Business & Finance, Entertainment, Bollywood, Hollywood, Sports, Cricket, Gaming, Education, Science, Health & Lifestyle, Automobile, Startups, Government & Jobs and Social Media — each with its own icon, gradient and hover animation.
-- **Topic details pages** — description, source, publication time, related stories, related topics, "read original" link and share action.
+- **Topic details pages** — description, source, publication time, related stories, related topics, "read original" link, share actions, anonymous reactions and a velocity panel.
+- **Trending Movers** (`/movers`) — the site's own original layer: which stories are climbing fastest, which just appeared, and how many publishers carry each one, measured from TRENDVERSE's own snapshots rather than republished from any source.
+- **Daily poll** (`/poll`) — one question a day built from the live headlines, with share percentages and a roll-over at IST midnight.
+- **Embeddable widget** (`/widget`) — a two-line iframe embed of live trending topics; every backlink is `rel="nofollow"` and the embed is `noindex`.
+- **Live ticker, saved topics drawer and command palette** — no-login personalisation kept in `localStorage`, searchable from anywhere with `/` or `Ctrl`+`K`.
 
 ### Search & filtering
 - Instant client-side filtering on the homepage (no round trip) **and** a server-side search page.
@@ -103,6 +107,13 @@ The site is running publicly through a Cloudflare quick tunnel:
   the published rank/search-volume badges and a plain-English explanation of how the list is built.
 - **RSS feed** — `/feed.xml` publishes the current top 40 topics so readers, aggregators and news
   bots can subscribe.
+- **Google News sitemap** — `/news-sitemap.xml` lists the last two days of stories with the
+  publication name and date Google News requires.
+- **llms.txt** — `/llms.txt` is a short machine-readable map of the canonical pages and data endpoints.
+- **IndexNow** — new and updated URLs are pinged to Bing/Yandex when `IndexNow:Key` is configured.
+  Nothing is ever sent from `localhost`.
+- **Installable PWA** — `manifest.webmanifest`, a network-first service worker, an offline fallback
+  page and maskable icons, so the site can be installed to a phone home screen and read offline.
 
 ### UI / UX
 - Premium dark theme by default with a full **light mode** toggle (persisted in `localStorage`).
@@ -359,6 +370,15 @@ the same behaviour — pick whichever fits your client.
 | `GET` | `/api/categories` | The 18 categories with live topic counts. |
 | `GET` | `/api/news/latest?count=20` | Most recent articles across all sources. |
 | `GET` | `/api/stats` | Visitor stats: `{ visitorsToday, pageViewsToday, visitorsOnline, totalVisitors, visitorsYesterday, pageViewsYesterday, dailyHistory, generatedAt }`. `dailyHistory` holds the archived (page views, unique visitors) of the last 30 UTC days. |
+| `GET` | `/api/movers` | The velocity layer: `{ generatedAt, isLive, snapshotCount, rising[], newcomers[], crossSource[] }`. |
+| `GET` | `/api/poll` | Today's poll with options and share percentages, or `null` when there is no live data. |
+| `POST` | `/api/poll/vote` | Records one vote (`optionId`). Antiforgery token required. |
+| `GET` | `/api/reactions/{topicId}` | Reaction tallies; every reaction key is always present. |
+| `POST` | `/api/reactions` | Adds one reaction (`topicId`, `kind`). Antiforgery token required. |
+| `GET` | `/api/engagement/token` | Antiforgery token for the anonymous engagement POSTs. |
+| `GET` | `/news-sitemap.xml` | Google News sitemap (last two days). |
+| `GET` | `/llms.txt` | Machine-readable map of canonical pages and data endpoints. |
+| `GET` | `/data/trends.csv` | The current snapshot as CSV for spreadsheets and notebooks. |
 | `GET` | `/api/v1/...` | Same set, attribute-routed controller version. |
 
 **Example**

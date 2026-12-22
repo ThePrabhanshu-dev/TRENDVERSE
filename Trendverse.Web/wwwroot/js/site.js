@@ -6,7 +6,11 @@
 
   const STORAGE_THEME = 'trendverse.theme';
   const STORAGE_RECENT = 'trendverse.recent';
+  const STORAGE_SAVED = 'trendverse.saved';
+  const STORAGE_VOTED = 'trendverse.poll';
+  const STORAGE_REACTED = 'trendverse.reacted';
   const MAX_RECENT = 8;
+  const MAX_SAVED = 60;
 
   const $ = (sel, ctx) => (ctx || document).querySelector(sel);
   const $$ = (sel, ctx) => Array.from((ctx || document).querySelectorAll(sel));
@@ -394,13 +398,14 @@
 
         const label = $('[data-copy-label]', btn);
         const original = label ? label.textContent : '';
+        const toastMessage = btn.getAttribute('data-copy-message') || 'Copied to clipboard';
 
         const confirmCopy = function () {
           if (label) {
             label.textContent = 'Copied';
             setTimeout(function () { label.textContent = original; }, 2000);
           }
-          showToast('UPI ID copied — paste it in your UPI app');
+          showToast(toastMessage);
         };
 
         try {
@@ -419,7 +424,7 @@
           try { copied = document.execCommand('copy'); } catch (err) { copied = false; }
           document.body.removeChild(field);
 
-          if (copied) { confirmCopy(); } else { showToast('Copy this UPI ID: ' + value); }
+          if (copied) { confirmCopy(); } else { showToast('Copy this value: ' + value); }
         }
       });
     });
@@ -628,6 +633,573 @@
     setInterval(refresh, 30000);
   }
 
+  /* ---------------- Engagement: anti-forgery token + form posts ---------------- */
+  // The anonymous engagement endpoints (poll vote, reactions) are protected by the same
+  // anti-forgery token as every other form on the site. The token is fetched once from a
+  // same-origin endpoint and reused, so a vote costs a single extra request.
+  var tokenPromise = null;
+
+  function getEngagementToken() {
+    if (tokenPromise) return tokenPromise;
+
+    tokenPromise = fetch('/api/engagement/token', {
+      headers: { 'Accept': 'application/json' },
+      credentials: 'same-origin'
+    })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) { return data && data.token ? data.token : null; })
+      .catch(function () { tokenPromise = null; return null; });
+
+    return tokenPromise;
+  }
+
+  function postForm(endpoint, fields) {
+    var body = new URLSearchParams();
+    Object.keys(fields).forEach(function (key) { body.append(key, fields[key]); });
+
+    return getEngagementToken().then(function (token) {
+      var headers = { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' };
+      if (token) headers['RequestVerificationToken'] = token;
+
+      return fetch(endpoint, {
+        method: 'POST',
+        headers: headers,
+        body: body.toString(),
+        credentials: 'same-origin'
+      });
+    }).then(function (response) {
+      return response.json()
+        .catch(function () { return { ok: response.ok }; })
+        .then(function (data) {
+          return { ok: response.ok && data.ok !== false, data: data };
+        });
+    });
+  }
+
+  function readJson(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      var parsed = raw ? JSON.parse(raw) : fallback;
+      return parsed === null || typeof parsed !== 'object' ? fallback : parsed;
+    } catch (e) { return fallback; }
+  }
+
+  function writeJson(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage disabled */ }
+  }
+
+  /* ---------------- Daily poll ---------------- */
+  function initPoll() {
+    var root = $('[data-poll]');
+    if (!root) return;
+
+    var form = $('[data-poll-form]', root);
+    if (!form) return;
+
+    var endpoint = form.getAttribute('data-poll-endpoint') || '/api/poll/vote';
+    var day = root.getAttribute('data-poll-day') || '';
+    var status = $('[data-poll-status]', form);
+    var total = $('[data-poll-total]', form);
+    var submit = $('[data-poll-submit]', form);
+
+    var store = readJson(STORAGE_VOTED, {});
+    var voted = store && store.day === day ? store.optionId : null;
+
+    var say = function (message, ok) {
+      if (!status) { showToast(message); return; }
+      status.textContent = message;
+      status.classList.toggle('is-ok', !!ok);
+      status.classList.toggle('is-error', !ok);
+    };
+
+    var paint = function (options, totalVotes) {
+      options.forEach(function (option) {
+        var row = $('[data-poll-option="' + option.id + '"]', form);
+        if (!row) return;
+        var bar = $('[data-poll-bar]', row);
+        var share = $('[data-poll-share]', row);
+        if (bar) bar.style.width = option.share + '%';
+        if (share) share.textContent = option.share + '%';
+        row.classList.toggle('is-voted', option.id === voted);
+      });
+
+      if (total) {
+        total.textContent = totalVotes + (totalVotes === 1 ? ' vote' : ' votes') + ' so far';
+      }
+    };
+
+    var lock = function () {
+      $$('[data-poll-option] input', form).forEach(function (input) {
+        input.disabled = true;
+        if (input.value === voted) input.checked = true;
+      });
+      if (submit) submit.hidden = true;
+    };
+
+    if (voted) {
+      lock();
+      say('You have already voted today - the split keeps updating.', true);
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      var chosen = $('input[name="optionId"]:checked', form);
+      if (!chosen) { say('Pick an option first.', false); return; }
+
+      var optionId = chosen.value;
+      if (submit) submit.disabled = true;
+      say('Counting your vote...', true);
+
+      postForm(endpoint, { optionId: optionId })
+        .then(function (result) {
+          if (!result.ok) {
+            say((result.data && result.data.message) || 'Your vote could not be counted.', false);
+            if (submit) submit.disabled = false;
+            return;
+          }
+
+          voted = optionId;
+          writeJson(STORAGE_VOTED, { day: day, optionId: optionId });
+          paint(result.data.options || [], result.data.totalVotes || 0);
+          lock();
+          say('Thanks - your vote is in. Come back tomorrow for a new question.', true);
+          showToast('Vote counted');
+        })
+        .catch(function () {
+          say('Could not reach the server. Please try again.', false);
+          if (submit) submit.disabled = false;
+        });
+    });
+  }
+
+  /* ---------------- Topic reactions ---------------- */
+  function initReactions() {
+    var root = $('[data-reactions]');
+    if (!root) return;
+
+    var topicId = root.getAttribute('data-topic-id');
+    if (!topicId) return;
+
+    var store = readJson(STORAGE_REACTED, {});
+    var mine = store[topicId] || {};
+    var buttons = $$('[data-reaction]', root);
+    var totalNode = $('[data-reactions-total]', root) || $('[data-reactions-total]');
+
+    var paint = function (counts) {
+      buttons.forEach(function (button) {
+        var kind = button.getAttribute('data-reaction');
+        var counter = $('[data-reaction-count]', button);
+        if (counter && counts && typeof counts[kind] === 'number') {
+          counter.textContent = String(counts[kind]);
+        }
+        button.classList.toggle('is-active', !!mine[kind]);
+        button.setAttribute('aria-pressed', mine[kind] ? 'true' : 'false');
+      });
+
+      if (totalNode && counts) {
+        var sum = Object.keys(counts).reduce(function (acc, key) {
+          return acc + (typeof counts[key] === 'number' ? counts[key] : 0);
+        }, 0);
+        totalNode.textContent = sum + (sum === 1 ? ' reaction' : ' reactions');
+      }
+    };
+
+    buttons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        var kind = button.getAttribute('data-reaction');
+        if (!kind || mine[kind]) return;
+
+        button.disabled = true;
+
+        postForm('/api/reactions', { topicId: topicId, kind: kind })
+          .then(function (result) {
+            if (!result.ok) {
+              showToast((result.data && result.data.message) || 'That reaction did not go through.');
+              button.disabled = false;
+              return;
+            }
+
+            mine[kind] = true;
+            store[topicId] = mine;
+            writeJson(STORAGE_REACTED, store);
+            paint(result.data.counts);
+            showToast('Reaction added');
+          })
+          .catch(function () { button.disabled = false; });
+      });
+    });
+
+    // The server-rendered numbers are the first paint; this keeps them honest if the topic
+    // picked up reactions since the page was served.
+    fetch('/api/reactions/' + encodeURIComponent(topicId), { headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) { if (data && data.counts) paint(data.counts); })
+      .catch(function () { /* the server-rendered counts stay */ });
+
+    paint(null);
+  }
+
+  /* ---------------- Saved topics (localStorage only) ---------------- */
+  function readSaved() {
+    var list = readJson(STORAGE_SAVED, []);
+    return Array.isArray(list) ? list : [];
+  }
+
+  function writeSaved(list) {
+    writeJson(STORAGE_SAVED, list.slice(0, MAX_SAVED));
+  }
+
+  function initBookmarks() {
+    var buttons = $$('[data-bookmark]');
+    var drawer = $('[data-saved-drawer]');
+    var list = $('[data-saved-list]');
+    var counter = $('[data-saved-count]');
+
+    if (!buttons.length && !drawer && !counter) return;
+
+    var paint = function () {
+      var saved = readSaved();
+
+      buttons.forEach(function (button) {
+        var id = button.getAttribute('data-topic-id');
+        var active = saved.some(function (t) { return t.id === id; });
+
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-pressed', active ? 'true' : 'false');
+
+        var icon = $('i', button);
+        if (icon) icon.className = active ? 'bi bi-bookmark-fill' : 'bi bi-bookmark';
+
+        var label = $('[data-bookmark-label]', button);
+        if (label) label.textContent = active ? 'Saved' : 'Save';
+      });
+
+      if (counter) {
+        counter.textContent = String(saved.length);
+        counter.hidden = saved.length === 0;
+      }
+
+      if (list) {
+        if (!saved.length) {
+          list.innerHTML = '<p class="tv-drawer__empty">Nothing saved yet. Press "Save" on any topic and it will wait for you here.</p>';
+        } else {
+          list.innerHTML = saved.map(function (t) {
+            return '<div class="tv-saved-item">' +
+              '<a href="' + escapeHtml(t.url || '#') + '">' + escapeHtml(t.title || 'Untitled topic') +
+              '<small>' + escapeHtml(t.source || '') + '</small></a>' +
+              '<button class="tv-saved-item__remove" type="button" data-saved-remove="' + escapeHtml(t.id) + '" aria-label="Remove from saved">' +
+              '<i class="bi bi-x-lg"></i></button>' +
+              '</div>';
+          }).join('');
+        }
+      }
+    };
+
+    buttons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        var id = button.getAttribute('data-topic-id');
+        if (!id) return;
+
+        var current = readSaved();
+        var exists = current.some(function (t) { return t.id === id; });
+        var next = exists
+          ? current.filter(function (t) { return t.id !== id; })
+          : [{
+              id: id,
+              title: button.getAttribute('data-topic-title') || '',
+              url: button.getAttribute('data-topic-url') || '',
+              source: button.getAttribute('data-topic-source') || '',
+              at: Date.now()
+            }].concat(current);
+
+        writeSaved(next);
+        paint();
+        showToast(exists ? 'Removed from saved' : 'Saved in this browser');
+      });
+    });
+
+    if (list) {
+      list.addEventListener('click', function (e) {
+        var target = e.target.closest ? e.target.closest('[data-saved-remove]') : null;
+        if (!target) return;
+
+        var id = target.getAttribute('data-saved-remove');
+        writeSaved(readSaved().filter(function (t) { return t.id !== id; }));
+        paint();
+      });
+    }
+
+    $$('[data-saved-open]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        if (!drawer) return;
+        drawer.hidden = false;
+        paint();
+      });
+    });
+
+    $$('[data-saved-close]').forEach(function (button) {
+      button.addEventListener('click', function () { if (drawer) drawer.hidden = true; });
+    });
+
+    var clear = $('[data-saved-clear]');
+    if (clear) {
+      clear.addEventListener('click', function () {
+        writeSaved([]);
+        paint();
+        showToast('Saved topics cleared');
+      });
+    }
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && drawer && !drawer.hidden) drawer.hidden = true;
+    });
+
+    paint();
+  }
+
+  /* ---------------- Command palette ---------------- */
+  var PALETTE_PAGES = [
+    { title: 'Trending now', url: '/trending', icon: 'bi-fire', hint: 'Live' },
+    { title: 'Trending today', url: '/trending/today', icon: 'bi-calendar3' },
+    { title: 'This week', url: '/trending/week', icon: 'bi-calendar-week' },
+    { title: 'Trending movers', url: '/movers', icon: 'bi-activity', hint: 'Original data' },
+    { title: "Today's poll", url: '/poll', icon: 'bi-bar-chart' },
+    { title: 'All categories', url: '/categories', icon: 'bi-folder2-open' },
+    { title: 'Search topics', url: '/search', icon: 'bi-search' },
+    { title: 'Explainer', url: '/explainer', icon: 'bi-lightbulb' },
+    { title: 'Embed the widget', url: '/widget', icon: 'bi-code-slash' },
+    { title: 'Developer API', url: '/api', icon: 'bi-braces' },
+    { title: 'Newsletter', url: '/newsletter', icon: 'bi-envelope' },
+    { title: 'Support TRENDVERSE', url: '/support', icon: 'bi-heart' }
+  ];
+
+  function initCommandPalette() {
+    var root = $('[data-palette]');
+    if (!root) return;
+
+    var input = $('[data-palette-input]', root);
+    var results = $('[data-palette-results]', root);
+    var items = [];
+    var active = 0;
+    var timer = null;
+    var requestId = 0;
+
+    var highlight = function () {
+      $$('[data-palette-index]', results).forEach(function (node) {
+        node.classList.toggle('is-active', Number(node.getAttribute('data-palette-index')) === active);
+      });
+    };
+
+    var paint = function (groups) {
+      items = [];
+      var html = '';
+
+      groups.forEach(function (group) {
+        if (!group.entries.length) return;
+
+        html += '<div class="tv-palette__group">' + escapeHtml(group.label) + '</div>';
+
+        group.entries.forEach(function (entry) {
+          var index = items.length;
+          items.push(entry);
+
+          html += '<a class="tv-palette__item" role="option" data-palette-index="' + index + '" href="' + escapeHtml(entry.url) + '">' +
+            '<i class="bi ' + escapeHtml(entry.icon || 'bi-arrow-right') + '"></i>' +
+            '<span>' + escapeHtml(entry.title) + '</span>' +
+            (entry.hint ? '<small>' + escapeHtml(entry.hint) + '</small>' : '') +
+            '</a>';
+        });
+      });
+
+      results.innerHTML = html || '<p class="tv-palette__empty">Nothing matches that. Try a topic, a category or "poll".</p>';
+      active = 0;
+      highlight();
+    };
+
+    var buildStatic = function (term) {
+      var q = term.toLowerCase();
+      var groups = [];
+
+      var pages = PALETTE_PAGES.filter(function (p) {
+        return !q || p.title.toLowerCase().indexOf(q) !== -1;
+      });
+      if (pages.length) groups.push({ label: 'Pages', entries: pages });
+
+      if (!q) {
+        var recent = readRecent().slice(0, 5).map(function (t) {
+          return { title: t.title || 'Untitled topic', url: t.url || '#', icon: 'bi-clock-history', hint: t.source || '' };
+        });
+        if (recent.length) groups.push({ label: 'Recently viewed', entries: recent });
+      }
+
+      var saved = readSaved()
+        .filter(function (t) { return !q || (t.title || '').toLowerCase().indexOf(q) !== -1; })
+        .slice(0, 6)
+        .map(function (t) {
+          return { title: t.title || 'Untitled topic', url: t.url || '#', icon: 'bi-bookmark-fill', hint: 'Saved' };
+        });
+      if (saved.length) groups.push({ label: 'Saved', entries: saved });
+
+      return groups;
+    };
+
+    var search = function (term) {
+      if (!term || term.length < 2) { paint(buildStatic(term)); return; }
+
+      var id = ++requestId;
+
+      fetch('/api/trending/search?query=' + encodeURIComponent(term), { headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (id !== requestId) return;
+
+          var groups = buildStatic(term);
+          if (data && Array.isArray(data.results) && data.results.length) {
+            groups.push({
+              label: 'Trending topics',
+              entries: data.results.slice(0, 6).map(function (t) {
+                return { title: t.title, url: '/topic/' + t.id, icon: 'bi-fire', hint: t.category || '' };
+              })
+            });
+          }
+          paint(groups);
+        })
+        .catch(function () { if (id === requestId) paint(buildStatic(term)); });
+    };
+
+    var open = function () {
+      root.hidden = false;
+      if (input) { input.value = ''; input.focus(); }
+      paint(buildStatic(''));
+    };
+
+    var close = function () { root.hidden = true; };
+
+    if (input) {
+      input.addEventListener('input', function () {
+        var term = input.value.trim();
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(function () { search(term); }, 220);
+      });
+    }
+
+    $$('[data-palette-open]').forEach(function (button) {
+      button.addEventListener('click', function (e) { e.preventDefault(); open(); });
+    });
+
+    $$('[data-palette-close]').forEach(function (button) {
+      button.addEventListener('click', close);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      var target = e.target;
+      var tag = target && target.tagName ? target.tagName : '';
+      var typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (target && target.isContentEditable);
+
+      if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) { e.preventDefault(); open(); return; }
+      if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); open(); return; }
+      if (root.hidden) return;
+
+      if (e.key === 'Escape') { close(); return; }
+
+      if (e.key === 'ArrowDown' && items.length) {
+        e.preventDefault();
+        active = (active + 1) % items.length;
+        highlight();
+      } else if (e.key === 'ArrowUp' && items.length) {
+        e.preventDefault();
+        active = (active - 1 + items.length) % items.length;
+        highlight();
+      } else if (e.key === 'Enter' && items[active]) {
+        e.preventDefault();
+        window.location.href = items[active].url;
+      }
+    });
+  }
+
+  /* ---------------- Embed widget builder ---------------- */
+  function initWidgetBuilder() {
+    var category = $('[data-widget-category]');
+    var count = $('[data-widget-count]');
+    var snippet = $('[data-widget-snippet]');
+    var preview = $('[data-widget-preview]');
+    var copy = $('[data-widget-copy]');
+
+    if (!snippet) return;
+
+    var base = (copy && copy.getAttribute('data-widget-base')) ||
+               (preview && preview.getAttribute('data-widget-base')) ||
+               '/embed/trending';
+
+    var build = function () {
+      var params = [];
+      if (category && category.value) params.push('category=' + encodeURIComponent(category.value));
+      if (count && count.value) params.push('count=' + encodeURIComponent(count.value));
+
+      var url = base + (params.length ? '?' + params.join('&') : '');
+      var topics = count && count.value ? parseInt(count.value, 10) : 5;
+      var height = 60 + (isNaN(topics) ? 5 : topics) * 52;
+
+      var html = '<iframe src="' + url + '" width="100%" height="' + height +
+        '" style="border:0;border-radius:14px;overflow:hidden;" loading="lazy" title="Trending on TRENDVERSE"></iframe>';
+
+      snippet.textContent = html;
+      if (copy) copy.setAttribute('data-copy-value', html);
+      if (preview) { preview.src = url; preview.style.height = height + 'px'; }
+    };
+
+    if (category) category.addEventListener('change', build);
+    if (count) count.addEventListener('change', build);
+
+    build();
+  }
+
+  /* ---------------- PWA: install prompt + service worker ---------------- */
+  function initInstallPrompt() {
+    var deferred = null;
+    var buttons = $$('[data-install-app]');
+
+    var hide = function () {
+      buttons.forEach(function (button) { button.hidden = true; });
+    };
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferred = e;
+      buttons.forEach(function (button) { button.hidden = false; });
+    });
+
+    buttons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        if (!deferred) return;
+
+        deferred.prompt();
+        var choice = deferred.userChoice;
+        deferred = null;
+        hide();
+
+        if (choice && typeof choice.then === 'function') {
+          choice.then(function (result) {
+            if (result && result.outcome === 'accepted') showToast('TRENDVERSE installed');
+          }).catch(function () { /* the prompt was dismissed */ });
+        }
+      });
+    });
+
+    window.addEventListener('appinstalled', function () {
+      deferred = null;
+      hide();
+      showToast('TRENDVERSE installed');
+    });
+
+    if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('/sw.js').catch(function () { /* offline support is a bonus */ });
+      });
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initTheme();
     initHeader();
@@ -645,5 +1217,11 @@
     initClock();
     initAutoRefresh();
     initVisitorStats();
+    initPoll();
+    initReactions();
+    initBookmarks();
+    initCommandPalette();
+    initWidgetBuilder();
+    initInstallPrompt();
   });
 })();

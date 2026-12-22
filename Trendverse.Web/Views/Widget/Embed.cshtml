@@ -1,0 +1,99 @@
+@model Trendverse.Web.Models.ViewModels.WidgetEmbedViewModel
+@{
+    // The widget is framed by other people's pages, so it renders a bare document with its
+    // own styles instead of the site layout: no navigation, no footer, no extra requests.
+    Layout = null;
+    var host = Context.Request.Scheme + "://" + Context.Request.Host;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Trending on TRENDVERSE</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <style>
+        :root { color-scheme: dark light; }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; }
+        body {
+            font-family: "Outfit", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+            background: #0a0b1a;
+            color: #eef0ff;
+            padding: 14px;
+            -webkit-font-smoothing: antialiased;
+        }
+        .w-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+        .w-mark {
+            width: 22px; height: 22px; border-radius: 7px; flex: 0 0 22px;
+            background: linear-gradient(135deg, #8b5cf6, #06b6d4);
+            display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 800;
+        }
+        .w-title { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #22d3ee; }
+        .w-cat { margin-left: auto; font-size: 11px; color: #9aa0c4; }
+        ol { list-style: none; margin: 0; padding: 0; counter-reset: w; }
+        li { counter-increment: w; border-top: 1px solid rgba(255,255,255,.09); }
+        li:first-child { border-top: 0; }
+        a.w-row {
+            display: flex; gap: 10px; align-items: flex-start;
+            padding: 8px 4px; color: inherit; text-decoration: none; border-radius: 8px;
+        }
+        a.w-row:hover { background: rgba(255,255,255,.05); }
+        a.w-row::before {
+            content: counter(w); flex: 0 0 20px; font-weight: 800; font-size: 13px; line-height: 1.5;
+            background: linear-gradient(135deg, #8b5cf6, #22d3ee);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+        }
+        .w-text { font-size: 13.5px; font-weight: 600; line-height: 1.45; }
+        .w-meta { display: block; margin-top: 2px; font-size: 11px; font-weight: 500; color: #6b7194; }
+        .w-foot { margin-top: 10px; display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: #6b7194; }
+        .w-foot a { color: #9aa0c4; text-decoration: none; }
+        .w-foot a:hover { color: #22d3ee; }
+    </style>
+</head>
+<body>
+    <div class="w-head">
+        <span class="w-mark" aria-hidden="true">T</span>
+        <span class="w-title">Trending now</span>
+        <span class="w-cat">@Model.CategoryName</span>
+    </div>
+
+    @if (Model.Topics.Count == 0)
+    {
+        <p style="font-size:13px;color:#9aa0c4;margin:0;">Nothing trending in this category right now.</p>
+    }
+    else
+    {
+        <ol>
+            @foreach (var topic in Model.Topics)
+            {
+                <li>
+                    @* rel="nofollow" on every link: an embed must never be mistaken for a paid
+                       or manipulative link back to the site. *@
+                    <a class="w-row" href="@host/topic/@topic.Id" target="_blank" rel="nofollow noopener">
+                        <span>
+                            <span class="w-text">@topic.Title</span>
+                            <span class="w-meta">
+                                @topic.Source
+                                @if (topic.Rank.HasValue)
+                                {
+                                    <text> · rank #@topic.Rank</text>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(topic.Traffic))
+                                {
+                                    <text> · @topic.Traffic searches</text>
+                                }
+                            </span>
+                        </span>
+                    </a>
+                </li>
+            }
+        </ol>
+    }
+
+    <div class="w-foot">
+        <a href="@host/?utm_source=widget" target="_blank" rel="nofollow noopener">TRENDVERSE</a>
+        <span>@Model.GeneratedAt.UtcDateTime.ToString("HH:mm") UTC</span>
+    </div>
+</body>
+</html>

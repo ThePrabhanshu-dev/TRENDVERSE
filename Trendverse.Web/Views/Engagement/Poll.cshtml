@@ -1,0 +1,102 @@
+@model Trendverse.Web.Models.ViewModels.PollViewModel
+@{
+    var poll = Model.Poll;
+}
+
+<section class="tv-page-head">
+    <div class="container">
+        <div class="tv-breadcrumb"><a href="/">Home</a> / Poll</div>
+        <h1 class="tv-display tv-section-title mb-2">Today's Trending Poll</h1>
+        <p class="tv-section-sub mb-0">
+            One question a day, built from the stories that are actually trending right now.
+            No login, no account — and a new question at midnight IST.
+        </p>
+    </div>
+</section>
+
+<section class="pb-5">
+    <div class="container">
+        <div class="row g-4 justify-content-center">
+            <div class="col-12 col-lg-8">
+                @if (poll is null)
+                {
+                    <div class="tv-glass tv-empty">
+                        <div class="tv-empty__icon"><i class="bi bi-bar-chart"></i></div>
+                        <h2>Today's poll is not ready yet</h2>
+                        <p>
+                            A poll is only ever built from live trending stories, so there is nothing to ask
+                            about while the live sources are unreachable. Check back in a few minutes.
+                        </p>
+                        <a class="tv-btn tv-btn--primary" href="/trending">Browse trending</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="tv-glass p-4 p-md-5 tv-poll" data-poll data-poll-day="@poll.Day">
+                        <span class="tv-eyebrow"><i class="bi bi-calendar-event"></i> @poll.Day · IST</span>
+                        <h2 class="tv-section-title mt-2 mb-4" style="font-size:1.45rem;">@poll.Question</h2>
+
+                        <form data-poll-form data-poll-endpoint="/api/poll/vote" novalidate>
+                            @foreach (var option in poll.Options)
+                            {
+                                var share = poll.TotalVotes == 0 ? 0 : Math.Round(option.Votes * 100.0 / poll.TotalVotes, 1);
+                                <label class="tv-poll__option" data-poll-option="@option.Id">
+                                    <input type="radio" name="optionId" value="@option.Id" />
+                                    <span class="tv-poll__bar" data-poll-bar style="width:@(share.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></span>
+                                    <span class="tv-poll__label">@option.Title</span>
+                                    <span class="tv-poll__share tv-mono" data-poll-share>@share.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%</span>
+                                </label>
+                            }
+
+                            <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
+                                <button class="tv-btn tv-btn--primary" type="submit" data-poll-submit>
+                                    <i class="bi bi-check2-circle"></i> Vote
+                                </button>
+                                <span class="tv-muted tv-mono" data-poll-total>
+                                    @poll.TotalVotes vote@(poll.TotalVotes == 1 ? "" : "s") so far
+                                </span>
+                                <button class="tv-btn ms-auto" type="button" data-poll-share-button
+                                        data-share-title="@poll.Question"
+                                        data-share-url="@(Context.Request.Scheme + "://" + Context.Request.Host + "/poll")">
+                                    <i class="bi bi-share"></i> Share the poll
+                                </button>
+                            </div>
+
+                            <p class="tv-poll__status" data-poll-status role="status" aria-live="polite"></p>
+                        </form>
+
+                        <p class="tv-faint mt-3 mb-0" style="font-size:.78rem;">
+                            One vote per visitor per day. Votes are anonymous: nothing but the tally is stored.
+                            The options are the live trending stories at the moment the question was built,
+                            so they link straight to what is happening.
+                        </p>
+                    </div>
+                }
+            </div>
+
+            <aside class="col-12 col-lg-4">
+                <div class="tv-glass p-4 mb-4">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">Why a daily poll?</h2>
+                    <p class="tv-muted mb-0" style="font-size:.9rem;line-height:1.7;">
+                        Trending lists answer "what is popular". A poll asks what you think will last —
+                        and the split is a signal no source publishes. Come back tomorrow: the question,
+                        the options and the leaderboard all change at midnight IST.
+                    </p>
+                </div>
+
+                <div class="tv-glass p-4">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">Keep exploring</h2>
+                    <div class="tv-chips">
+                        <a class="tv-chip" href="/movers"><i class="bi bi-activity"></i> Movers</a>
+                        <a class="tv-chip" href="/trending"><i class="bi bi-fire"></i> Trending now</a>
+                        <a class="tv-chip" href="/trending/week"><i class="bi bi-calendar-week"></i> This week</a>
+                        @foreach (var category in Model.Categories.Take(6))
+                        {
+                            <a class="tv-chip" href="/category/@category.Slug">@category.Name</a>
+                        }
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+</section>
