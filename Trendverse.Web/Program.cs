@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
 using Trendverse.Web.Filters;
+using Trendverse.Web.Models;
 using Trendverse.Web.Services.Core;
 using Trendverse.Web.Services.Feeds;
 using Trendverse.Web.Services.Seo;
@@ -278,6 +279,9 @@ builder.Services.AddSingleton<IDailyPollService, DailyPollService>();
 builder.Services.Configure<IndexNowOptions>(builder.Configuration.GetSection("IndexNow"));
 builder.Services.AddHttpClient("indexnow", client => client.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddSingleton<IIndexNowService, IndexNowService>();
+// Built-in AI chat assistant. It answers from the live snapshot, categories, explainers
+// and site configuration - no external model, no API key and no database.
+builder.Services.AddSingleton<IChatBotService, ChatBotService>();
 
 builder.Services.AddSingleton<IVisitorCounter>(sp => new VisitorCounter(
     TimeProvider.System,
@@ -403,7 +407,8 @@ app.Use(async (context, next) =>
     if (path.StartsWith("/api/", StringComparison.OrdinalIgnoreCase))
     {
         if (path.StartsWith("/api/stats", StringComparison.OrdinalIgnoreCase) ||
-            path.StartsWith("/api/health", StringComparison.OrdinalIgnoreCase))
+            path.StartsWith("/api/health", StringComparison.OrdinalIgnoreCase) ||
+            path.StartsWith("/api/chat", StringComparison.OrdinalIgnoreCase))
         {
             context.Response.Headers.CacheControl = "no-store";
         }
@@ -535,6 +540,21 @@ app.MapGet("/api/news/latest", async (INewsService news, int? count, Cancellatio
 })
 .AllowAnonymous()
     .WithName("GetLatestNews");
+
+// AI chat assistant. Accepts { "message": "..." } and returns { reply, topics, suggestions,
+// isLive, generatedAt }. Answers come from the live snapshot - no external AI service is called.
+app.MapPost("/api/chat", async (ChatRequest? request, IChatBotService chat, CancellationToken ct) =>
+{
+    if (request is null)
+    {
+        return Results.BadRequest(new { message = "Send a JSON body with a 'message' field." });
+    }
+
+    var reply = await chat.AnswerAsync(request.Message, ct);
+    return Results.Ok(reply);
+})
+.AllowAnonymous()
+.WithName("Chat");
 
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok", application = "TRENDVERSE", utc = DateTimeOffset.UtcNow }))
     .AllowAnonymous()

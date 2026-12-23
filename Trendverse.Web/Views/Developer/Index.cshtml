@@ -60,6 +60,10 @@
                                     <td>TRENDVERSE&rsquo;s own visitor counters and daily history.</td>
                                 </tr>
                                 <tr>
+                                    <td><span class="tv-mono">POST /api/chat</span></td>
+                                    <td>The built-in AI chat assistant. Send <code>{ "message": "..." }</code> and get <code>{ reply, topics, suggestions, isLive, generatedAt }</code>. Answers use only live TRENDVERSE data.</td>
+                                </tr>
+                                <tr>
                                     <td><a class="tv-mono" href="/api/health">GET /api/health</a></td>
                                     <td>Liveness check. Returns <code>status</code>, the application name and the current UTC time.</td>
                                 </tr>
@@ -99,6 +103,11 @@ const top = await res.json();
 # Python
 import requests
 top = requests.get('https://your-domain.example/api/trending/top?count=5').json()</code></pre>
+
+                    <h3 class="tv-section-title mb-3 mt-4" style="font-size:1.05rem;">Chat example</h3>
+                    <pre class="tv-code"><code>curl -X POST "https://your-domain.example/api/chat" \
+  -H "Content-Type: application/json" \
+  -d '{"message":"What's trending now?"}'</code></pre>
 
                     <h2 class="tv-section-title mb-3 mt-4" style="font-size:1.2rem;">Rules of the road</h2>
                     <ul class="tv-muted mb-0" style="line-height:1.95;font-size:.93rem;">

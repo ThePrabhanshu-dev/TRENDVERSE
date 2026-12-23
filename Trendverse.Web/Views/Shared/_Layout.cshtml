@@ -154,6 +154,9 @@
                     <a class="tv-nav__link" href="/poll">Poll</a>
                     <a class="tv-nav__link" href="/categories" data-nav-prefixes="/category">Categories</a>
                     <a class="tv-nav__link" href="/search">Search</a>
+                    <button class="tv-nav__link tv-nav__ai" type="button" data-chat-open>
+                        <i class="bi bi-stars" aria-hidden="true"></i> AI Chat
+                    </button>
 
                     <div class="tv-nav__group" data-nav-group>
                         <button class="tv-nav__link tv-nav__toggle" type="button" data-nav-toggle
@@ -309,6 +312,7 @@
 
                 <div>
                     <h5>Developers</h5>
+                    <a href="#" data-chat-open>AI Chat assistant</a><br />
                     <a href="/api">API documentation</a><br />
                     <a href="/api/trending" target="_blank" rel="noopener">GET /api/trending</a><br />
                     <a href="/api/trending/top" target="_blank" rel="noopener">GET /api/trending/top</a><br />
@@ -394,6 +398,43 @@
     </aside>
 
     <div class="tv-toast" role="status" aria-live="polite" data-toast></div>
+
+    @* Built-in AI chat assistant. The widget talks to POST /api/chat, which answers from
+       the live trending snapshot - no external AI service and no API key. *@
+    <div class="tv-chat" data-chat>
+        <button class="tv-chat__launcher" type="button" data-chat-toggle
+                aria-label="Open TRENDVERSE AI chat" aria-expanded="false" aria-controls="tvChatPanel">
+            <i class="bi bi-chat-dots-fill" aria-hidden="true"></i>
+            <span class="tv-chat__launcher-text">Ask AI</span>
+        </button>
+
+        <section class="tv-chat__panel" id="tvChatPanel" data-chat-panel hidden aria-label="TRENDVERSE AI chat">
+            <header class="tv-chat__head">
+                <span class="tv-chat__avatar" aria-hidden="true"><i class="bi bi-stars"></i></span>
+                <div class="tv-chat__title">
+                    <strong>TRENDVERSE AI</strong>
+                    <span>Live trends assistant</span>
+                </div>
+                <button class="tv-chat__close" type="button" data-chat-close aria-label="Close chat">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+            </header>
+
+            <div class="tv-chat__messages" data-chat-messages role="log" aria-live="polite" aria-label="Chat messages"></div>
+
+            <div class="tv-chat__suggestions" data-chat-suggestions></div>
+
+            <form class="tv-chat__form" data-chat-form autocomplete="off">
+                <label class="visually-hidden" for="tvChatInput">Ask TRENDVERSE AI</label>
+                <input class="tv-chat__input" id="tvChatInput" type="text" name="message"
+                       maxlength="600" placeholder="Ask about trends, topics or this site..." required />
+                <button class="tv-chat__send" type="submit" aria-label="Send message">
+                    <i class="bi bi-send-fill" aria-hidden="true"></i>
+                </button>
+            </form>
+            <p class="tv-chat__note">Answers use live TRENDVERSE data. No account needed.</p>
+        </section>
+    </div>
 
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" asp-append-version="true" defer></script>
     <script src="@jsHref" asp-append-version="true" defer></script>

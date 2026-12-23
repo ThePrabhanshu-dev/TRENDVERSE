@@ -1200,6 +1200,161 @@
     }
   }
 
+  /* ---------------- AI chat assistant ---------------- */
+  // Talks to POST /api/chat. Replies are inserted with textContent so nothing the
+  // server (or the visitor) sends can inject markup into the page.
+  function initChat() {
+    var root = $('[data-chat]');
+    if (!root) return;
+
+    var toggle = $('[data-chat-toggle]', root);
+    var panel = $('[data-chat-panel]', root);
+    var closeBtn = $('[data-chat-close]', root);
+    var messages = $('[data-chat-messages]', root);
+    var suggestionsBox = $('[data-chat-suggestions]', root);
+    var form = $('[data-chat-form]', root);
+    var input = $('[data-chat-input]', root) || $('.tv-chat__input', form);
+
+    if (!toggle || !panel || !messages || !form || !input) return;
+
+    var greeted = false;
+    var busy = false;
+
+    function setOpen(open) {
+      panel.hidden = !open;
+      root.classList.toggle('is-open', open);
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        if (!greeted) {
+          greeted = true;
+          addBotMessage('Hi, I am TRENDVERSE AI. Ask me what is trending, about a category, or how the site works.');
+          setSuggestions(['What\'s trending now?', 'Top Artificial Intelligence topics', 'How are topics ranked?', 'How can I contact the owner?']);
+        }
+        window.setTimeout(function () { input.focus(); }, 40);
+      }
+    }
+
+    function scrollToEnd() {
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function addUserMessage(text) {
+      var el = document.createElement('div');
+      el.className = 'tv-chat__msg tv-chat__msg--user';
+      el.textContent = text;
+      messages.appendChild(el);
+      scrollToEnd();
+    }
+
+    function addBotMessage(text) {
+      var el = document.createElement('div');
+      el.className = 'tv-chat__msg tv-chat__msg--bot';
+      el.textContent = text;
+      messages.appendChild(el);
+      scrollToEnd();
+      return el;
+    }
+
+    function addTopics(el, topics) {
+      if (!topics || !topics.length) return;
+      var list = document.createElement('div');
+      list.className = 'tv-chat__topics';
+      topics.forEach(function (topic) {
+        var link = document.createElement('a');
+        link.className = 'tv-chat__topic';
+        link.href = topic.url || ('/topic/' + encodeURIComponent(topic.id));
+        var title = document.createElement('span');
+        title.textContent = topic.title;
+        var meta = document.createElement('small');
+        meta.textContent = topic.category || '';
+        link.appendChild(title);
+        link.appendChild(meta);
+        list.appendChild(link);
+      });
+      el.appendChild(list);
+      scrollToEnd();
+    }
+
+    function setSuggestions(items) {
+      if (!suggestionsBox) return;
+      suggestionsBox.textContent = '';
+      (items || []).slice(0, 4).forEach(function (label) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tv-chat__chip';
+        btn.textContent = label;
+        btn.addEventListener('click', function () { send(label); });
+        suggestionsBox.appendChild(btn);
+      });
+    }
+
+    function showTyping() {
+      var el = document.createElement('div');
+      el.className = 'tv-chat__msg tv-chat__msg--bot tv-chat__typing';
+      el.textContent = 'Thinking...';
+      messages.appendChild(el);
+      scrollToEnd();
+      return el;
+    }
+
+    function send(text) {
+      var message = (text || '').trim();
+      if (!message || busy) return;
+
+      busy = true;
+      addUserMessage(message);
+      input.value = '';
+      setSuggestions([]);
+      var typing = showTyping();
+      var sendBtn = $('.tv-chat__send', form);
+      if (sendBtn) sendBtn.disabled = true;
+
+      fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ message: message })
+      })
+        .then(function (response) {
+          return response.json().catch(function () { return null; });
+        })
+        .then(function (data) {
+          if (typing.parentNode) typing.parentNode.removeChild(typing);
+          if (!data || !data.reply) {
+            addBotMessage('Sorry, I could not answer that right now. Please try again.');
+            return;
+          }
+          var bubble = addBotMessage(data.reply);
+          addTopics(bubble, data.topics);
+          setSuggestions(data.suggestions);
+        })
+        .catch(function () {
+          if (typing.parentNode) typing.parentNode.removeChild(typing);
+          addBotMessage('Could not reach the server. Please check your connection and try again.');
+        })
+        .finally(function () {
+          busy = false;
+          if (sendBtn) sendBtn.disabled = false;
+          input.focus();
+        });
+    }
+
+    toggle.addEventListener('click', function () { setOpen(panel.hidden); });
+    if (closeBtn) closeBtn.addEventListener('click', function () { setOpen(false); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !panel.hidden) setOpen(false);
+    });
+    $$('[data-chat-open]').forEach(function (el) {
+      el.addEventListener('click', function (e) {
+        e.preventDefault();
+        setOpen(true);
+      });
+    });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      send(input.value);
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initTheme();
     initHeader();
@@ -1223,5 +1378,6 @@
     initCommandPalette();
     initWidgetBuilder();
     initInstallPrompt();
+    initChat();
   });
 })();

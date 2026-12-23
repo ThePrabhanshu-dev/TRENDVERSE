@@ -114,6 +114,12 @@ The site is running publicly through a Cloudflare quick tunnel:
   Nothing is ever sent from `localhost`.
 - **Installable PWA** — `manifest.webmanifest`, a network-first service worker, an offline fallback
   page and maskable icons, so the site can be installed to a phone home screen and read offline.
+- **AI Chat assistant** — a floating "Ask AI" widget on every page (plus an **AI Chat** link in the
+  navigation and footer). It answers questions about live trending topics, the 18 categories,
+  keyword matches, how topics are ranked, and site details such as the API, newsletter, support
+  and contact. It runs fully locally on the server from the live snapshot, categories, explainers
+  and configuration — **no external AI service, no API key and no cost** — and it never invents
+  numbers. Backend endpoint: `POST /api/chat`.
 
 ### UI / UX
 - Premium dark theme by default with a full **light mode** toggle (persisted in `localStorage`).
@@ -362,6 +368,7 @@ the same behaviour — pick whichever fits your client.
 
 | Method | Endpoint | Description |
 |---|---|---|
+| `POST` | `/api/chat` | Built-in AI chat assistant. Body: `{ "message": "What's trending now?" }`. Returns `{ reply, topics[], suggestions[], isLive, generatedAt }`. Answers come from the live snapshot only. |
 | `GET` | `/api/health` | Liveness probe. |
 | `GET` | `/api/trending` | Full snapshot envelope: `{ generatedAt, isLive, count, liveSources[], failedSources[], topics[] }`. |
 | `GET` | `/api/trending/top?count=10` | Top trending topics, ordered by the real source rank when available. |
