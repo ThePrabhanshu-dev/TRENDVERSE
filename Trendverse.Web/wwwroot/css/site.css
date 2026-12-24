@@ -48,11 +48,16 @@
 
 * { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; }
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   font-family: "Outfit", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   background: var(--tv-bg);
   color: var(--tv-text);
@@ -2099,8 +2104,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .tv-chat.is-open .tv-chat__launcher { display: none; }
 
 .tv-chat__panel {
-  width: min(380px, calc(100vw - 28px));
+  width: min(380px, calc(100vw - 24px));
   height: min(560px, calc(100vh - 120px));
+  height: min(560px, calc(100dvh - 120px));
+  max-width: calc(100vw - 24px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -2281,13 +2288,87 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 
 @media (max-width: 480px) {
-  .tv-chat { right: 14px; bottom: 16px; }
-  .tv-to-top { right: 16px; bottom: 84px; }
+  .tv-chat { right: max(14px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); }
+  .tv-to-top { right: max(16px, env(safe-area-inset-right)); bottom: 84px; }
   .tv-chat__launcher { width: 52px; height: 52px; }
-  .tv-chat__panel { height: min(560px, calc(100vh - 100px)); }
+  .tv-chat__panel { height: min(560px, calc(100vh - 100px)); height: min(560px, calc(100dvh - 100px)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .tv-chat__launcher, .tv-chat__chip { transition: none; }
   .tv-chat__launcher::after { animation: none; display: none; }
+}
+
+/* ==========================================================================
+   Mobile and small-device tuning
+   Keeps every page inside the screen width from 320px phones up to tablets.
+   ========================================================================== */
+img, svg, video, canvas { max-width: 100%; }
+img { height: auto; }
+
+.tv-newsletter__input { min-width: 0; max-width: 100%; }
+.tv-upi__id { overflow-wrap: anywhere; }
+.tv-card__title, .tv-rank__title, .tv-detail-title, .tv-detail-desc,
+.tv-intro-card__title, .tv-affiliate__title, .tv-mover__title, .tv-chat__msg {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+  .tv-nav { gap: .5rem; }
+  .tv-logo { gap: .5rem; font-size: 1.05rem; }
+  .tv-logo__mark { width: 34px; height: 34px; font-size: .98rem; border-radius: 10px; }
+  .tv-nav__links { width: 100%; padding: 1rem 1rem 1.4rem; }
+  .tv-hero__glow { width: 320px; height: 320px; top: -80px; right: -140px; }
+  .tv-card__meta { flex-wrap: wrap; }
+  .tv-detail-actions { gap: .5rem; }
+  .tv-install-banner { flex-wrap: wrap; justify-content: center; text-align: center; bottom: 86px; }
+}
+
+@media (max-width: 600px) {
+  .tv-visitors-live { display: none; }
+  .tv-icon-btn { width: 38px; height: 38px; }
+  .tv-header .container { padding-left: 10px; padding-right: 10px; }
+  .tv-newsletter__input { flex: 1 1 100%; }
+  .tv-newsletter__btn { flex: 1 1 auto; }
+}
+
+@media (max-width: 420px) {
+  [data-palette-open] { display: none; }
+  .tv-logo__text { font-size: 1rem; }
+  .tv-hero { padding-top: 1.8rem; }
+  .tv-hero__title { font-size: clamp(1.85rem, 9vw, 2.5rem); }
+  .tv-section-title { font-size: clamp(1.3rem, 6.5vw, 1.9rem); }
+  .tv-page-head { padding: 2rem 0 1rem; }
+  .tv-glass.p-4, .tv-glass.p-5 { padding: 1rem !important; }
+  .tv-detail-hero { padding: 1.35rem 1rem; }
+  .tv-detail-actions .tv-btn { flex: 1 1 100%; justify-content: center; }
+  .tv-btn { padding: .65rem 1.05rem; font-size: .86rem; }
+  .tv-upi__qr { width: 132px; height: 132px; }
+  .tv-ticker { font-size: .78rem; }
+  .tv-table { min-width: 520px; }
+  .tv-chat { right: max(12px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); }
+  .tv-to-top { right: max(12px, env(safe-area-inset-right)); bottom: 78px; }
+  .tv-chat__panel { width: calc(100vw - 20px); max-width: calc(100vw - 20px); height: min(560px, calc(100vh - 90px)); height: min(560px, calc(100dvh - 90px)); }
+  .tv-palette { padding: 5vh .75rem 1rem; }
+  .tv-palette__dialog { width: 100%; }
+  .tv-install-banner { width: calc(100vw - 1.5rem); max-width: calc(100vw - 1.5rem); }
+  .tv-footer__grid { gap: 1.25rem; padding: 2rem 0 1.5rem; }
+  .tv-visitor-stats { gap: .5rem; }
+  .tv-visitor-stats__item { padding: .6rem; }
+}
+
+@media (max-width: 360px) {
+  .tv-header .container { padding-left: 8px; padding-right: 8px; }
+  .tv-nav { gap: .35rem; }
+  .tv-icon-btn { width: 36px; height: 36px; border-radius: 10px; }
+  .tv-logo__text { font-size: .95rem; }
+  .tv-visitor-stats { grid-template-columns: 1fr 1fr; }
+  .tv-search input { font-size: .92rem; }
+  .tv-chat__send { width: 38px; }
+}
+
+@media (max-height: 520px) {
+  /* Short landscape screens: keep the chat panel usable. */
+  .tv-chat__panel { height: calc(100vh - 74px); height: calc(100dvh - 74px); max-height: none; }
+  .tv-chat__suggestions { display: none; }
 }
