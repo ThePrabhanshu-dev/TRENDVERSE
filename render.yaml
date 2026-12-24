@@ -28,3 +28,6 @@ services:
         value: gpt-4o-mini
       - key: Chat__RateLimitPerMinute
         value: 10
+      # Public site URL used for canonical links, sitemap and structured data.
+      - key: Seo__SiteUrl
+        value: https://trendverse-prabhanshu.onrender.com

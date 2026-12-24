@@ -43,18 +43,19 @@ A premium, futuristic **3D trending-topics discovery** web application built wit
 
 ## 🌐 Live demo
 
-The site does not have a public address right now. The old `trycloudflare.com` quick-tunnel link is
-closed and must not be shared: Brave and Chrome show a red **Dangerous site** page for that shared
-domain, and the address stops working when the tunnel stops.
+The site is live on Render (free plan, Docker):
 
-For a permanent HTTPS address that opens without the warning, deploy your own copy with the
-[Render Blueprint](#one-click-free-deploy-render-blueprint) (free plan, one click):
+**➜ [https://trendverse-prabhanshu.onrender.com](https://trendverse-prabhanshu.onrender.com)**
+
+This is a permanent HTTPS address, so Brave and Chrome open it without the red **Dangerous site**
+warning that the shared `trycloudflare.com` tunnel domain gets. Do not share `trycloudflare.com`
+links. Free instances sleep after ~15 minutes without traffic, so the first open can take up to a
+minute to wake up.
+
+To deploy your own copy with the [Render Blueprint](#one-click-free-deploy-render-blueprint) (free
+plan, one click):
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/ThePrabhanshu-dev/TRENDVERSE)
-
-After the deploy, paste the new `https://<name>.onrender.com` address into this section and into
-`Seo:SiteUrl`, then commit and push. The browser warning is tied to the old tunnel domain, not to
-the TRENDVERSE code, so it cannot be removed on a `trycloudflare.com` link.
 
 ---
 
@@ -623,10 +624,9 @@ tunnel domain, so Brave and Chrome open it without the red "Dangerous site" warn
 sleep after ~15 minutes without traffic; the [uptime pinger](#uptime-pinger-keeps-free-instances-awake)
 keeps it awake.
 
-The service name in [`render.yaml`](render.yaml) is `trendverse-prabhanshu`, so the URL will be
-`https://trendverse-prabhanshu.onrender.com` unless that name is taken. After the first deploy, put
-the new URL into the *Live demo* section above and the `/contact` mention at the bottom, commit and
-push. The live site link should not stay on a `trycloudflare.com` address once Render is running.
+The service name in [`render.yaml`](render.yaml) is `trendverse-prabhanshu`, so the URL is
+`https://trendverse-prabhanshu.onrender.com`. The same URL is set in the blueprint as
+`Seo__SiteUrl` so canonical links, the sitemap and structured data use the public address.
 
 To add the key later: Render → your service → **Environment** → add `Chat__ApiKey` (and optionally
 `Chat__BaseUrl`, `Chat__Model`, `Chat__RateLimitPerMinute`) → save. Render redeploys automatically.
@@ -750,7 +750,7 @@ Questions, ideas, bug reports or collaboration requests are all welcome.
 | **LinkedIn** | [Prabhanshu Shukla](https://www.linkedin.com/in/prabhanshu-shukla/) |
 | **Repository** | [ThePrabhanshu-dev/TRENDVERSE](https://github.com/ThePrabhanshu-dev/TRENDVERSE) |
 
-The same details are published on the site at **`/contact`**.
+The same details are published on the site at [`/contact`](https://trendverse-prabhanshu.onrender.com/contact).
 
 ---
 
