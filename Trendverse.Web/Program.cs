@@ -1,7 +1,5 @@
 using System.Net.Http.Headers;
-using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.ResponseCompression;
 using Trendverse.Web.Filters;
 using Trendverse.Web.Models;
@@ -95,36 +93,22 @@ builder.Services.Configure<ChatOptions>(builder.Configuration.GetSection("Chat")
 // Per-IP rate limit for POST /api/chat. One visitor cannot send more than
 // Chat:RateLimitPerMinute requests per minute (environment variable Chat__RateLimitPerMinute).
 // This protects the owner's AI credits when Chat:ApiKey is set and also stops scripted abuse
-// when the local bot answers. The limiter is in memory, like the rest of the site's state.
+// when the local bot answers. The limiter is in memory, like the rest of the site's state,
+// and tracks at most Chat:RateLimitMaxClients visitors at once, so a stream of new addresses
+// cannot grow memory without a bound.
 var chatRateLimit = Math.Clamp(
     builder.Configuration.GetValue("Chat:RateLimitPerMinute", 10),
     1,
     240);
-builder.Services.AddRateLimiter(options =>
-{
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddPolicy("chat", context =>
-    {
-        // UseForwardedHeaders runs before the limiter, so RemoteIpAddress is the visitor address
-        // behind the Render / Cloudflare proxy rather than the proxy's own address.
-        var key = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-        return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
-        {
-            PermitLimit = chatRateLimit,
-            Window = TimeSpan.FromMinutes(1),
-            QueueLimit = 0,
-            AutoReplenishment = true
-        });
-    });
-    options.OnRejected = async (context, ct) =>
-    {
-        context.HttpContext.Response.Headers.RetryAfter = "60";
-        await context.HttpContext.Response.WriteAsJsonAsync(new
-        {
-            message = "Too many chat requests from this address. Please wait a minute and try again."
-        }, ct);
-    };
-});
+var chatRateLimitMaxClients = Math.Clamp(
+    builder.Configuration.GetValue("Chat:RateLimitMaxClients", 10_000),
+    100,
+    1_000_000);
+builder.Services.AddSingleton(sp => new ChatRateLimiter(
+    chatRateLimit,
+    TimeSpan.FromMinutes(1),
+    chatRateLimitMaxClients,
+    sp.GetRequiredService<TimeProvider>()));
 
 // Affiliate placements. Off by default: a slot is only ever rendered when the owner has
 // explicitly listed it, and every rendered slot carries a visible disclosure.
@@ -513,7 +497,6 @@ app.Use(async (context, next) =>
 });
 
 app.UseRouting();
-app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllerRoute(
@@ -593,10 +576,25 @@ app.MapGet("/api/news/latest", async (INewsService news, int? count, Cancellatio
 // AI chat assistant. Accepts { "message": "..." } and returns { reply, topics, suggestions,
 // isLive, generatedAt }. Site answers come from the live snapshot; general questions use the
 // optional AI model only when Chat:ApiKey is configured, and the local bot otherwise.
-// Limited per IP address (Chat:RateLimitPerMinute, default 10 per minute). Over the limit the
+// Limited per visitor address (Chat:RateLimitPerMinute, default 10 per minute). The key comes
+// from Cloudflare's CF-Connecting-IP header when present, so visitors behind Cloudflare each
+// get their own limit, then from the proxy-aware connection address. Over the limit the
 // endpoint returns 429 with a JSON message and a Retry-After: 60 header.
-app.MapPost("/api/chat", async (ChatRequest? request, IChatBotService chat, CancellationToken ct) =>
+app.MapPost("/api/chat", async (
+    ChatRequest? request,
+    IChatBotService chat,
+    ChatRateLimiter chatLimiter,
+    HttpContext http,
+    CancellationToken ct) =>
 {
+    if (!chatLimiter.TryAcquire(ChatClientIp.Resolve(http)))
+    {
+        http.Response.Headers.RetryAfter = "60";
+        return Results.Json(
+            new { message = "Too many chat requests from this address. Please wait a minute and try again." },
+            statusCode: StatusCodes.Status429TooManyRequests);
+    }
+
     if (request is null)
     {
         return Results.BadRequest(new { message = "Send a JSON body with a 'message' field." });
@@ -605,7 +603,6 @@ app.MapPost("/api/chat", async (ChatRequest? request, IChatBotService chat, Canc
     var reply = await chat.AnswerAsync(request.Message, ct);
     return Results.Ok(reply);
 })
-.RequireRateLimiting("chat")
 .AllowAnonymous()
 .WithName("Chat");
 

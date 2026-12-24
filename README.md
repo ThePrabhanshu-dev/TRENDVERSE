@@ -10,7 +10,7 @@
 [![ASP.NET Core MVC](https://img.shields.io/badge/ASP.NET%20Core%20MVC-5C2D91?logo=dotnet&logoColor=white)](https://learn.microsoft.com/aspnet/core/mvc)
 [![Bootstrap 5](https://img.shields.io/badge/Bootstrap-5-7952B3?logo=bootstrap&logoColor=white)](https://getbootstrap.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-00C853.svg)](LICENSE)
-[![Live demo](https://img.shields.io/badge/Live%20demo-online-00C853)](https://areas-eos-locking-controversy.z1.trycloudflare.com)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/ThePrabhanshu-dev/TRENDVERSE)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Prabhanshu%20Shukla-0A66C2?logo=linkedin&logoColor=white)](https://www.linkedin.com/in/prabhanshu-shukla/)
 
 A premium, futuristic **3D trending-topics discovery** web application built with ASP.NET Core MVC + Web API on **.NET 10**, Bootstrap 5 and dependency-free JavaScript. TRENDVERSE aggregates **real, live trending topics** from free public sources (Google Trends RSS and 29+ publisher RSS/Atom feeds), classifies them into 18 curated categories, and presents them through a glossy glassmorphism / 3D-transform interface with a full REST API.
@@ -43,18 +43,18 @@ A premium, futuristic **3D trending-topics discovery** web application built wit
 
 ## 🌐 Live demo
 
-The site is running publicly through a Cloudflare quick tunnel:
+The site does not have a public address right now. The old `trycloudflare.com` quick-tunnel link is
+closed and must not be shared: Brave and Chrome show a red **Dangerous site** page for that shared
+domain, and the address stops working when the tunnel stops.
 
-**➜ [https://areas-eos-locking-controversy.z1.trycloudflare.com](https://areas-eos-locking-controversy.z1.trycloudflare.com)**
+For a permanent HTTPS address that opens without the warning, deploy your own copy with the
+[Render Blueprint](#one-click-free-deploy-render-blueprint) (free plan, one click):
 
-> The quick-tunnel URL is temporary — it changes whenever the tunnel is restarted. For a permanent
-> address deploy the app with the [Render Blueprint](#one-click-free-deploy-render-blueprint) or
-> point a named Cloudflare tunnel at your own domain.
->
-> **Seeing a red "Dangerous site" page in Brave or Chrome?** That warning comes from the browser's
-> phishing safety list for the shared `trycloudflare.com` domain, not from the TRENDVERSE code or
-> content. A new quick-tunnel address can still be blocked. Use the Render Blueprint or a named
-> tunnel on your own domain for a link that opens without a warning.
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/ThePrabhanshu-dev/TRENDVERSE)
+
+After the deploy, paste the new `https://<name>.onrender.com` address into this section and into
+`Seo:SiteUrl`, then commit and push. The browser warning is tied to the old tunnel domain, not to
+the TRENDVERSE code, so it cannot be removed on a `trycloudflare.com` link.
 
 ---
 
@@ -243,7 +243,8 @@ at any OpenAI-compatible chat-completions API through the `Chat` section:
   "BaseUrl": "https://api.openai.com/v1",
   "Model": "gpt-4o-mini",
   "TimeoutSeconds": 20,
-  "RateLimitPerMinute": 10
+  "RateLimitPerMinute": 10,
+  "RateLimitMaxClients": 10000
 }
 ```
 
@@ -277,11 +278,18 @@ How it behaves:
   browser.
 - If the provider fails, times out or returns an empty reply, the visitor gets the normal local
   fallback text.
-- **Per-IP rate limit:** one IP address can send at most `RateLimitPerMinute` (default `10`, clamped
-  to 1-240) requests to `POST /api/chat` per minute. Extra requests get `429 Too Many Requests` with
-  a JSON message and `Retry-After: 60`, and never reach the AI model. Set it with
+- **Per-IP rate limit:** one visitor address can send at most `RateLimitPerMinute` (default `10`,
+  clamped to 1-240) requests to `POST /api/chat` per minute. Extra requests get `429 Too Many
+  Requests` with a JSON message and `Retry-After: 60`, and never reach the AI model. Set it with
   `Chat__RateLimitPerMinute` (for example `20`) or `Chat:RateLimitPerMinute` in `appsettings.json`.
-  The limit is kept in memory per running instance and applies with or without a key.
+- **Real visitor address behind Cloudflare:** the limit key comes from Cloudflare's
+  `CF-Connecting-IP` header when it is present, so each visitor behind Cloudflare gets their own
+  limit instead of sharing the edge address. Without that header the app uses the proxy-aware
+  connection address. IPv6 visitors are grouped by their `/64` network.
+- **Bounded memory:** the limiter keeps at most `RateLimitMaxClients` (default `10000`, clamped
+  to 100-1000000) visitor entries in memory at once. When the cap is reached, expired windows are
+  removed first, then the oldest entries. Set the cap with `Chat__RateLimitMaxClients`.
+- The limit is kept in memory per running instance and applies with or without a key.
 - With no `Chat__ApiKey`, no AI request is made. The default stays free and key-free.
 
 ### Support payments (UPI)
@@ -430,7 +438,7 @@ the same behaviour — pick whichever fits your client.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `POST` | `/api/chat` | Built-in AI chat assistant. Body: `{ "message": "What's trending now?" }`. Returns `{ reply, topics[], suggestions[], isLive, generatedAt }`. Site answers come from the live snapshot; general questions use the optional AI model when `Chat:ApiKey` is set. Limited to `Chat:RateLimitPerMinute` requests per minute per IP address (default 10); over the limit it returns `429` with `Retry-After: 60`. |
+| `POST` | `/api/chat` | Built-in AI chat assistant. Body: `{ "message": "What's trending now?" }`. Returns `{ reply, topics[], suggestions[], isLive, generatedAt }`. Site answers come from the live snapshot; general questions use the optional AI model when `Chat:ApiKey` is set. Limited to `Chat:RateLimitPerMinute` requests per minute per visitor address (default 10; key from Cloudflare `CF-Connecting-IP` when present, otherwise the proxy-aware connection address); over the limit it returns `429` with `Retry-After: 60`. |
 | `GET` | `/api/health` | Liveness probe. |
 | `GET` | `/api/trending` | Full snapshot envelope: `{ generatedAt, isLive, count, liveSources[], failedSources[], topics[] }`. |
 | `GET` | `/api/trending/top?count=10` | Top trending topics, ordered by the real source rank when available. |
@@ -615,9 +623,10 @@ tunnel domain, so Brave and Chrome open it without the red "Dangerous site" warn
 sleep after ~15 minutes without traffic; the [uptime pinger](#uptime-pinger-keeps-free-instances-awake)
 keeps it awake.
 
-After the first deploy, point the README links at the new URL (the badge, the *Live demo* section
-and the `/contact` link at the bottom), commit and push. The live site link should not stay on a
-`trycloudflare.com` address once Render is running.
+The service name in [`render.yaml`](render.yaml) is `trendverse-prabhanshu`, so the URL will be
+`https://trendverse-prabhanshu.onrender.com` unless that name is taken. After the first deploy, put
+the new URL into the *Live demo* section above and the `/contact` mention at the bottom, commit and
+push. The live site link should not stay on a `trycloudflare.com` address once Render is running.
 
 To add the key later: Render → your service → **Environment** → add `Chat__ApiKey` (and optionally
 `Chat__BaseUrl`, `Chat__Model`, `Chat__RateLimitPerMinute`) → save. Render redeploys automatically.
@@ -741,7 +750,7 @@ Questions, ideas, bug reports or collaboration requests are all welcome.
 | **LinkedIn** | [Prabhanshu Shukla](https://www.linkedin.com/in/prabhanshu-shukla/) |
 | **Repository** | [ThePrabhanshu-dev/TRENDVERSE](https://github.com/ThePrabhanshu-dev/TRENDVERSE) |
 
-The same details are published on the site at [`/contact`](https://areas-eos-locking-controversy.z1.trycloudflare.com/contact).
+The same details are published on the site at **`/contact`**.
 
 ---
 

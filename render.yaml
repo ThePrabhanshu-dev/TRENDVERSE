@@ -4,12 +4,12 @@
 # 2. Go to https://render.com -> New -> Blueprint -> select this repository.
 # 3. Render detects render.yaml, builds the container and deploys the free web service.
 #
-# The public URL will look like: https://trendverse.onrender.com
+# The public URL will look like: https://trendverse-prabhanshu.onrender.com
 # It is a permanent HTTPS address, so browsers do not show the "Dangerous site" warning that
 # the shared trycloudflare.com quick-tunnel domain gets.
 services:
   - type: web
-    name: trendverse
+    name: trendverse-prabhanshu
     runtime: docker
     plan: free
     dockerfilePath: ./Dockerfile

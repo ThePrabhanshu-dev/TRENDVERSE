@@ -33,6 +33,13 @@ public sealed class ChatOptions
     /// </summary>
     public int RateLimitPerMinute { get; set; } = 10;
 
+    /// <summary>
+    /// How many visitor addresses the chat rate limiter keeps in memory at once. When the cap
+    /// is reached, expired windows and then the oldest tracked visitors are dropped. Clamped to
+    /// 100-1000000.
+    /// </summary>
+    public int RateLimitMaxClients { get; set; } = 10_000;
+
     /// <summary>True when a key is configured.</summary>
     public bool IsEnabled => !string.IsNullOrWhiteSpace(ApiKey);
 }
