@@ -1392,14 +1392,6 @@
       if (banner) banner.hidden = !show;
     }
 
-    function notifiedToday() {
-      try { return localStorage.getItem(STORAGE_DAILY) === todayKey(); } catch (e) { return false; }
-    }
-
-    function markNotified() {
-      try { localStorage.setItem(STORAGE_DAILY, todayKey()); } catch (e) { /* ignore */ }
-    }
-
     function canAlert() {
       return 'Notification' in window && Notification.permission === 'granted';
     }
@@ -1416,7 +1408,14 @@
     }
 
     function showDaily() {
-      if (!card || notifiedToday()) return;
+      if (!card) return;
+      var today = todayKey();
+      // Without working localStorage the note cannot be kept to once a day, so skip it.
+      try {
+        if (localStorage.getItem(STORAGE_DAILY) === today) return;
+      } catch (e) {
+        return;
+      }
 
       fetch('/api/trending/top?count=3', { headers: { Accept: 'application/json' } })
         .then(function (r) { return r.ok ? r.json() : null; })
@@ -1441,7 +1440,7 @@
           }
           if (alertsBtn) alertsBtn.hidden = canAlert();
 
-          markNotified();
+          try { localStorage.setItem(STORAGE_DAILY, today); } catch (e) { return; }
           card.hidden = false;
           sendBrowserAlert(top);
         })
@@ -1454,7 +1453,9 @@
       } else {
         alertsBtn.hidden = canAlert();
         alertsBtn.addEventListener('click', function () {
-          Notification.requestPermission().then(function (result) {
+          var asked = Notification.requestPermission();
+          if (!asked || !asked.then) return;
+          asked.then(function (result) {
             if (result === 'granted') {
               alertsBtn.hidden = true;
               sendBrowserAlert(lastTopic);
@@ -1494,6 +1495,10 @@
         e.preventDefault();
         showBanner(true);
       });
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && readConsent()) showBanner(false);
     });
 
     var consent = readConsent();

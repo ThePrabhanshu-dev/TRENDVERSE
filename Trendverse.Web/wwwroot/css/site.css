@@ -2375,7 +2375,8 @@ img { height: auto; }
 
 /* ---------- Cookie consent + daily trending note ---------- */
 .tv-consent[hidden],
-.tv-daily[hidden] { display: none !important; }
+.tv-daily[hidden],
+.tv-daily [hidden] { display: none !important; }
 
 .tv-consent {
   position: fixed;
@@ -2412,7 +2413,7 @@ img { height: auto; }
 .tv-daily {
   position: fixed;
   right: max(18px, env(safe-area-inset-right));
-  bottom: 96px;
+  bottom: 140px;
   z-index: 1050;
   width: min(330px, calc(100vw - 36px));
   display: flex;
