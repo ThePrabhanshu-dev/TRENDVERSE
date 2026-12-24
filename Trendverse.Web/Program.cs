@@ -86,6 +86,10 @@ builder.Services.Configure<SeoOptions>(builder.Configuration.GetSection("Seo"));
 // Contact details shown on the Contact Us page.
 builder.Services.Configure<ContactOptions>(builder.Configuration.GetSection("Contact"));
 
+// Optional real AI model for the chat assistant. Off by default: the local assistant answers
+// everything unless Chat:ApiKey is set (environment variable Chat__ApiKey).
+builder.Services.Configure<ChatOptions>(builder.Configuration.GetSection("Chat"));
+
 // Affiliate placements. Off by default: a slot is only ever rendered when the owner has
 // explicitly listed it, and every rendered slot carries a visible disclosure.
 builder.Services.Configure<AffiliateOptions>(builder.Configuration.GetSection("Affiliate"));
@@ -191,6 +195,13 @@ builder.Services.AddHttpClient("newsletter", client =>
     client.Timeout = TimeSpan.FromSeconds(15);
 });
 
+// Optional AI chat model (OpenAI-compatible chat-completions API). The chat service also
+// applies its own Chat:TimeoutSeconds limit per request.
+builder.Services.AddHttpClient("chat-ai", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
+
 // All data services depend only on singletons (IHttpClientFactory, IMemoryCache,
 // IWebHostEnvironment, ILogger) so they can safely be singletons as well. This also
 // lets the hosted refresh worker consume ITrendingService without a scope.
@@ -279,8 +290,9 @@ builder.Services.AddSingleton<IDailyPollService, DailyPollService>();
 builder.Services.Configure<IndexNowOptions>(builder.Configuration.GetSection("IndexNow"));
 builder.Services.AddHttpClient("indexnow", client => client.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddSingleton<IIndexNowService, IndexNowService>();
-// Built-in AI chat assistant. It answers from the live snapshot, categories, explainers
-// and site configuration - no external model, no API key and no database.
+// Built-in AI chat assistant. By default it answers from the live snapshot, categories,
+// explainers and site configuration - no external model, no API key and no database. When
+// Chat:ApiKey is set, general questions go to the configured OpenAI-compatible model.
 builder.Services.AddSingleton<IChatBotService, ChatBotService>();
 
 builder.Services.AddSingleton<IVisitorCounter>(sp => new VisitorCounter(
@@ -542,7 +554,8 @@ app.MapGet("/api/news/latest", async (INewsService news, int? count, Cancellatio
     .WithName("GetLatestNews");
 
 // AI chat assistant. Accepts { "message": "..." } and returns { reply, topics, suggestions,
-// isLive, generatedAt }. Answers come from the live snapshot - no external AI service is called.
+// isLive, generatedAt }. Site answers come from the live snapshot; general questions use the
+// optional AI model only when Chat:ApiKey is configured, and the local bot otherwise.
 app.MapPost("/api/chat", async (ChatRequest? request, IChatBotService chat, CancellationToken ct) =>
 {
     if (request is null)

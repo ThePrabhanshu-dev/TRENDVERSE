@@ -49,6 +49,11 @@ The site is running publicly through a Cloudflare quick tunnel:
 > The quick-tunnel URL is temporary — it changes whenever the tunnel is restarted. For a permanent
 > address deploy the app with the [Render Blueprint](#one-click-free-deploy-render-blueprint) or
 > point a named Cloudflare tunnel at your own domain.
+>
+> **Seeing a red "Dangerous site" page in Brave or Chrome?** That warning comes from the browser's
+> phishing safety list for the shared `trycloudflare.com` domain, not from the TRENDVERSE code or
+> content. A new quick-tunnel address can still be blocked. Use the Render Blueprint or a named
+> tunnel on your own domain for a link that opens without a warning.
 
 ---
 
@@ -117,9 +122,11 @@ The site is running publicly through a Cloudflare quick tunnel:
 - **AI Chat assistant** — a floating "Ask AI" widget on every page (plus an **AI Chat** link in the
   navigation and footer). It answers questions about live trending topics, the 18 categories,
   keyword matches, how topics are ranked, and site details such as the API, newsletter, support
-  and contact. It runs fully locally on the server from the live snapshot, categories, explainers
-  and configuration — **no external AI service, no API key and no cost** — and it never invents
-  numbers. Backend endpoint: `POST /api/chat`.
+  and contact. It runs fully locally by default from the live snapshot, categories, explainers and
+  configuration — **no external AI service, no API key and no cost** — and it never invents
+  numbers. An **optional AI model** answers general questions when the owner sets `Chat__ApiKey`
+  (any OpenAI-compatible API); with no key the local assistant answers alone. Backend endpoint:
+  `POST /api/chat`.
 
 ### UI / UX
 - Premium dark theme by default with a full **light mode** toggle (persisted in `localStorage`).
@@ -221,6 +228,52 @@ The `/contact` page is fully configuration driven — edit the `Contact` section
 Empty values are simply hidden from the page (for example `LinkedInUrl` is currently blank, so no
 LinkedIn card is rendered). The same applies to `UpiId`: the `/support` page, the home page support
 section and the Contact sidebar card only render when a UPI address is configured.
+
+### AI chat model (optional)
+
+The chat assistant needs no key. To let it also answer general questions outside the site, point it
+at any OpenAI-compatible chat-completions API through the `Chat` section:
+
+```json
+"Chat": {
+  "ApiKey": "",
+  "BaseUrl": "https://api.openai.com/v1",
+  "Model": "gpt-4o-mini",
+  "TimeoutSeconds": 20
+}
+```
+
+Set the key with an environment variable so it never goes into a file or a commit:
+
+```bash
+# Linux / macOS
+export Chat__ApiKey="sk-..."
+# Optional: another OpenAI-compatible provider, for example Groq, OpenRouter or BytePlus ModelArk
+export Chat__BaseUrl="https://api.groq.com/openai/v1"
+export Chat__Model="llama-3.3-70b-versatile"
+dotnet run --project Trendverse.Web --urls http://localhost:5210
+```
+
+```powershell
+# Windows PowerShell
+$env:Chat__ApiKey = "sk-..."
+dotnet run --project Trendverse.Web --urls http://localhost:5210
+```
+
+On Render or Docker, add the same `Chat__ApiKey` (and optionally `Chat__BaseUrl`, `Chat__Model`) as
+an environment variable in the host dashboard.
+
+How it behaves:
+
+- Local rules answer first. Trending topics, categories, keyword matches, ranking, API, contact,
+  support, newsletter and privacy questions never call the model.
+- Only a question the local rules cannot answer goes to the model, with a short system prompt that
+  includes the current top topics. Live numbers still come only from the site data.
+- The call runs on the server with a timeout (`TimeoutSeconds`, 5-60). The key is never sent to the
+  browser.
+- If the provider fails, times out or returns an empty reply, the visitor gets the normal local
+  fallback text.
+- With no `Chat__ApiKey`, no AI request is made. The default stays free and key-free.
 
 ### Support payments (UPI)
 
@@ -569,6 +622,11 @@ cloudflared tunnel --url http://localhost:5210
 
 This prints a temporary `https://<random>.trycloudflare.com` URL — handy for sharing the
 site instantly while keeping it on your own machine.
+
+> Brave and Chrome can show a red "Dangerous site" warning for `trycloudflare.com` addresses
+> because the shared tunnel domain is on their phishing safety lists. That warning is not caused by
+> the TRENDVERSE code. Use the Render Blueprint or a named Cloudflare tunnel on your own domain for
+> a link that opens without a warning.
 
 If `cloudflared` is not installed globally, drop the Windows binary in `tools/` (it is
 git-ignored) and run `tools\cloudflared.exe tunnel --url http://localhost:5210` instead.

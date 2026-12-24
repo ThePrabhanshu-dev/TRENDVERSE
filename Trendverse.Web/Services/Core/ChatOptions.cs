@@ -1,0 +1,32 @@
+namespace Trendverse.Web.Services.Core;
+
+/// <summary>
+/// Optional real AI model for the TRENDVERSE chat assistant. The model is an
+/// OpenAI-compatible chat-completions endpoint (OpenAI, Groq, OpenRouter, BytePlus ModelArk, ...).
+/// <para>
+/// Off by default: when <see cref="ApiKey"/> is empty the local <see cref="ChatBotService"/>
+/// answers everything from live TRENDVERSE data. Set the key through the environment variable
+/// <c>Chat__ApiKey</c> to turn the model on. Every value stays on the server and is never sent
+/// to the browser.
+/// </para>
+/// </summary>
+public sealed class ChatOptions
+{
+    public const string DefaultBaseUrl = "https://api.openai.com/v1";
+    public const string DefaultModel = "gpt-4o-mini";
+
+    /// <summary>API key for the model provider. Empty means "local bot only".</summary>
+    public string ApiKey { get; set; } = string.Empty;
+
+    /// <summary>Base URL of an OpenAI-compatible API, without <c>/chat/completions</c>.</summary>
+    public string BaseUrl { get; set; } = DefaultBaseUrl;
+
+    /// <summary>Model name understood by the provider.</summary>
+    public string Model { get; set; } = DefaultModel;
+
+    /// <summary>How long to wait for the model before using the local answer.</summary>
+    public int TimeoutSeconds { get; set; } = 20;
+
+    /// <summary>True when a key is configured.</summary>
+    public bool IsEnabled => !string.IsNullOrWhiteSpace(ApiKey);
+}
