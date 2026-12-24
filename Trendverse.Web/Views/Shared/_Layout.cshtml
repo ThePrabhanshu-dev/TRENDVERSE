@@ -171,6 +171,7 @@
                             <a class="tv-nav__item" href="/widget">Embed widget</a>
                             <a class="tv-nav__item" href="/about">About</a>
                             <a class="tv-nav__item" href="/supporters">Supporters</a>
+                            <a class="tv-nav__item" href="/advertise">Advertise</a>
                             <a class="tv-nav__item" href="/hire">Hire me</a>
                             <a class="tv-nav__item" href="/contact">Contact</a>
                             <a class="tv-nav__item" href="/api" data-nav-prefixes="/api">Developer API</a>
@@ -298,9 +299,11 @@
                     <a href="/about">About TRENDVERSE</a><br />
                     <a href="/supporters">Supporters</a><br />
                     <a href="/support">Support us (UPI)</a><br />
+                    <a href="/advertise">Advertise / Sponsor</a><br />
                     <a href="/hire">Hire me</a><br />
                     <a href="/contact">Contact Us</a><br />
-                    <a href="/privacy">Privacy Policy</a>
+                    <a href="/privacy">Privacy Policy</a><br />
+                    <a href="#" data-consent-open>Cookie settings</a>
                 </div>
 
                 <div>
@@ -406,6 +409,34 @@
     </aside>
 
     <div class="tv-toast" role="status" aria-live="polite" data-toast></div>
+
+    @* ---------- Cookie consent + daily trending note (client-side only, see site.js) ---------- *@
+    <section class="tv-consent" data-consent hidden role="region" aria-label="Cookie choice">
+        <div class="tv-consent__text">
+            <strong>One small cookie</strong>
+            <span>
+                We store one cookie to remember this choice. If you accept, we show one trending
+                topic each day you visit. <a href="/privacy">Privacy policy</a>
+            </span>
+        </div>
+        <div class="tv-consent__actions">
+            <button class="tv-btn tv-btn--primary" type="button" data-consent-accept>Accept</button>
+            <button class="tv-btn" type="button" data-consent-decline>Decline</button>
+        </div>
+    </section>
+
+    <aside class="tv-daily" data-daily hidden aria-label="Trending topic of the day">
+        <button class="tv-daily__close" type="button" data-daily-close aria-label="Dismiss today's trending note">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+        <span class="tv-daily__eyebrow"><i class="bi bi-fire" aria-hidden="true"></i> Trending today</span>
+        <a class="tv-daily__title" href="/trending" data-daily-link></a>
+        <p class="tv-daily__meta" data-daily-meta hidden></p>
+        <button class="tv-btn tv-daily__alerts" type="button" data-daily-alerts hidden>
+            <i class="bi bi-bell" aria-hidden="true"></i>
+            <span data-daily-alerts-label>Alert me daily</span>
+        </button>
+    </aside>
 
     @* Built-in AI chat assistant. The widget talks to POST /api/chat, which answers from
        the live trending snapshot - no external AI service and no API key. *@

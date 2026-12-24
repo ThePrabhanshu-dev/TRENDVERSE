@@ -30,6 +30,17 @@
             <li><strong>Pages you viewed on this site.</strong> A small, cookieless analytics script records
                 the address of the page you opened and the site you arrived from, so we can see which pages
                 people actually read. It does not follow you across other sites and does not set a cookie.</li>
+            <li><strong>Your cookie choice.</strong> The first time you visit, a banner asks whether you
+                accept one small cookie called <code>trendverse.consent</code>. It stores only your answer
+                (&ldquo;accepted&rdquo; or &ldquo;declined&rdquo;) for one year, so the banner is not shown on
+                every page. You can change your answer at any time with the &ldquo;Cookie settings&rdquo;
+                link in the footer; declining still leaves the whole site usable.</li>
+            <li><strong>Daily trending note.</strong> If you accept the cookie, your browser keeps the date
+                of the last note in <code>localStorage</code> (key <code>trendverse.daily</code>) so the note
+                appears at most once a day; it uses the public <code>/api/trending/top</code> endpoint.
+                If you choose &ldquo;Alert me daily&rdquo;, your browser shows a notification with the top trending
+                topic once a day. That alert is handled by your browser; you can block it in your browser
+                settings or turn it off with the note&rsquo;s close button.</li>
             <li><strong>Your theme choice and recently viewed topics.</strong> These are stored in your
                 browser&rsquo;s own <code>localStorage</code> on your device. They never leave your device and
                 we cannot read them.</li>

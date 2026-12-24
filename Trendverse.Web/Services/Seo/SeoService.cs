@@ -140,6 +140,7 @@ public sealed class SeoService : ISeoService
             new("/about", Priority: 0.4, ChangeFrequency: "monthly"),
             new("/contact", Priority: 0.4, ChangeFrequency: "monthly"),
             new("/support", Priority: 0.3, ChangeFrequency: "monthly"),
+            new("/advertise", Priority: 0.4, ChangeFrequency: "monthly"),
             new("/newsletter", Priority: 0.5, ChangeFrequency: "monthly"),
             new("/supporters", Priority: 0.3, ChangeFrequency: "monthly"),
             new("/hire", Priority: 0.5, ChangeFrequency: "monthly")

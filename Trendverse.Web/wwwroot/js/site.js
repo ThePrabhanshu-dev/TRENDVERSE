@@ -11,6 +11,8 @@
   const STORAGE_REACTED = 'trendverse.reacted';
   const MAX_RECENT = 8;
   const MAX_SAVED = 60;
+  const CONSENT_COOKIE = 'trendverse.consent';
+  const STORAGE_DAILY = 'trendverse.daily';
 
   const $ = (sel, ctx) => (ctx || document).querySelector(sel);
   const $$ = (sel, ctx) => Array.from((ctx || document).querySelectorAll(sel));
@@ -1355,6 +1357,156 @@
     });
   }
 
+  /* ---------------- Cookie consent + daily trending note ---------------- */
+  // One small first-party cookie remembers the visitor's choice. Nothing is sent to
+  // the server; when accepted, the browser shows one trending topic per day.
+  function readConsent() {
+    var parts = ('; ' + document.cookie).split('; ' + CONSENT_COOKIE + '=');
+    if (parts.length < 2) return null;
+    var value = parts.pop().split(';').shift();
+    return value === 'accepted' || value === 'declined' ? value : null;
+  }
+
+  function writeConsent(value) {
+    var cookie = CONSENT_COOKIE + '=' + value + '; Max-Age=31536000; Path=/; SameSite=Lax';
+    if (window.location.protocol === 'https:') cookie += '; Secure';
+    document.cookie = cookie;
+  }
+
+  function todayKey() {
+    var d = new Date();
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return d.getFullYear() + '-' + m + '-' + day;
+  }
+
+  function initConsent() {
+    var banner = $('[data-consent]');
+    var card = $('[data-daily]');
+    if (!banner && !card) return;
+
+    var alertsBtn = card ? $('[data-daily-alerts]', card) : null;
+    var lastTopic = null;
+
+    function showBanner(show) {
+      if (banner) banner.hidden = !show;
+    }
+
+    function notifiedToday() {
+      try { return localStorage.getItem(STORAGE_DAILY) === todayKey(); } catch (e) { return false; }
+    }
+
+    function markNotified() {
+      try { localStorage.setItem(STORAGE_DAILY, todayKey()); } catch (e) { /* ignore */ }
+    }
+
+    function canAlert() {
+      return 'Notification' in window && Notification.permission === 'granted';
+    }
+
+    function sendBrowserAlert(topic) {
+      if (!topic || !canAlert()) return;
+      try {
+        new Notification('Trending today on TRENDVERSE', {
+          body: topic.title,
+          icon: '/img/icon-192.png',
+          tag: 'trendverse-daily'
+        });
+      } catch (e) { /* browsers that only allow alerts from a service worker */ }
+    }
+
+    function showDaily() {
+      if (!card || notifiedToday()) return;
+
+      fetch('/api/trending/top?count=3', { headers: { Accept: 'application/json' } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          var list = (Array.isArray(data) ? data : []).filter(function (t) {
+            return t && t.id && t.title;
+          });
+          if (!list.length) return;
+
+          var top = list[0];
+          lastTopic = top;
+          var link = $('[data-daily-link]', card);
+          var meta = $('[data-daily-meta]', card);
+          if (link) {
+            link.textContent = top.title;
+            link.href = '/topic/' + encodeURIComponent(top.id);
+          }
+          if (meta) {
+            var also = list.slice(1).map(function (t) { return t.title; });
+            meta.textContent = also.length ? 'Also trending: ' + also.join(' · ') : (top.category || '');
+            meta.hidden = !meta.textContent;
+          }
+          if (alertsBtn) alertsBtn.hidden = canAlert();
+
+          markNotified();
+          card.hidden = false;
+          sendBrowserAlert(top);
+        })
+        .catch(function () { /* the note is optional */ });
+    }
+
+    if (alertsBtn) {
+      if (!('Notification' in window)) {
+        alertsBtn.hidden = true;
+      } else {
+        alertsBtn.hidden = canAlert();
+        alertsBtn.addEventListener('click', function () {
+          Notification.requestPermission().then(function (result) {
+            if (result === 'granted') {
+              alertsBtn.hidden = true;
+              sendBrowserAlert(lastTopic);
+              showToast('Daily trending alerts are on');
+            } else {
+              showToast('Alerts are blocked. You can allow them in your browser settings.');
+            }
+          }).catch(function () {
+            showToast('Could not turn on browser alerts.');
+          });
+        });
+      }
+    }
+
+    if (card) {
+      var closeBtn = $('[data-daily-close]', card);
+      if (closeBtn) closeBtn.addEventListener('click', function () { card.hidden = true; });
+    }
+
+    if (banner) {
+      var accept = $('[data-consent-accept]', banner);
+      var decline = $('[data-consent-decline]', banner);
+      if (accept) accept.addEventListener('click', function () {
+        writeConsent('accepted');
+        showBanner(false);
+        showDaily();
+      });
+      if (decline) decline.addEventListener('click', function () {
+        writeConsent('declined');
+        showBanner(false);
+        if (card) card.hidden = true;
+      });
+    }
+
+    $$('[data-consent-open]').forEach(function (el) {
+      el.addEventListener('click', function (e) {
+        e.preventDefault();
+        showBanner(true);
+      });
+    });
+
+    var consent = readConsent();
+    if (consent === 'accepted') {
+      showBanner(false);
+      showDaily();
+    } else if (consent === 'declined') {
+      showBanner(false);
+    } else {
+      showBanner(true);
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initTheme();
     initHeader();
@@ -1379,5 +1531,6 @@
     initWidgetBuilder();
     initInstallPrompt();
     initChat();
+    initConsent();
   });
 })();

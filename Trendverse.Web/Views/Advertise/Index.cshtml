@@ -1,0 +1,181 @@
+@model Trendverse.Web.Services.Core.ContactOptions
+@{
+    var upiId = Model.UpiId?.Trim();
+    var payee = string.IsNullOrWhiteSpace(Model.UpiPayeeName) ? "TRENDVERSE" : Model.UpiPayeeName.Trim();
+    var upiLink = string.IsNullOrEmpty(upiId)
+        ? string.Empty
+        : "upi://pay?pa=" + Uri.EscapeDataString(upiId)
+          + "&pn=" + Uri.EscapeDataString(payee)
+          + "&cu=INR"
+          + "&tn=" + Uri.EscapeDataString("Sponsor TRENDVERSE");
+    var whatsappDigits = string.IsNullOrWhiteSpace(Model.WhatsApp)
+        ? string.Empty
+        : new string(Model.WhatsApp.Where(char.IsDigit).ToArray());
+    var whatsappUrl = string.IsNullOrEmpty(whatsappDigits)
+        ? null
+        : $"https://wa.me/{whatsappDigits}";
+    var emailHref = string.IsNullOrWhiteSpace(Model.Email)
+        ? null
+        : $"mailto:{Model.Email}?subject=Sponsorship%20on%20TRENDVERSE";
+}
+
+<section class="tv-page-head">
+    <div class="container">
+        <div class="tv-breadcrumb"><a href="/">Home</a> / Advertise</div>
+        <h1 class="tv-display tv-section-title mb-2">Advertise on TRENDVERSE</h1>
+        <p class="tv-section-sub mb-0">
+            Sponsor a clearly labelled placement and reach readers who are exploring what is trending now.
+        </p>
+    </div>
+</section>
+
+<section class="pb-5">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-12 col-lg-8">
+                <div class="tv-glass p-4 p-lg-5 tv-reveal">
+                    <span class="tv-eyebrow">Sponsorship</span>
+                    <h2 class="tv-section-title mb-2 mt-2" style="font-size:1.5rem;">Ways to sponsor</h2>
+                    <p class="tv-muted">
+                        TRENDVERSE is free to read and has no paywall. Sponsorship is the simple way a brand
+                        can help pay for hosting and new features. Pick the placement that fits.
+                    </p>
+
+                    <div class="row g-3 mt-1">
+                        <div class="col-12 col-md-6">
+                            <div class="tv-card p-4 h-100">
+                                <h3 class="tv-section-title mb-2" style="font-size:1.05rem;">
+                                    <i class="bi bi-badge-ad me-1"></i> Sponsor strip
+                                </h3>
+                                <p class="tv-muted mb-0" style="font-size:.9rem;">
+                                    One labelled line below the header on the home page. Text only, one sponsor
+                                    at a time, shown while your booking is active.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <div class="tv-card p-4 h-100">
+                                <h3 class="tv-section-title mb-2" style="font-size:1.05rem;">
+                                    <i class="bi bi-layout-text-window me-1"></i> Ad slots
+                                </h3>
+                                <p class="tv-muted mb-0" style="font-size:.9rem;">
+                                    Display ad space on the home page and on topic pages. TRENDVERSE serves
+                                    these slots through Google AdSense once a publisher ID is connected.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <div class="tv-card p-4 h-100">
+                                <h3 class="tv-section-title mb-2" style="font-size:1.05rem;">
+                                    <i class="bi bi-tag me-1"></i> Category sponsor
+                                </h3>
+                                <p class="tv-muted mb-0" style="font-size:.9rem;">
+                                    A category page (for example Technology or Cricket) can carry a short
+                                    sponsor note above the list, marked as sponsored.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <div class="tv-card p-4 h-100">
+                                <h3 class="tv-section-title mb-2" style="font-size:1.05rem;">
+                                    <i class="bi bi-envelope-paper me-1"></i> Newsletter sponsor
+                                </h3>
+                                <p class="tv-muted mb-0" style="font-size:.9rem;">
+                                    A short sponsor line in the weekly TRENDVERSE briefing e-mail, next to
+                                    the week's top topics.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h3 class="tv-section-title mt-4 mb-3" style="font-size:1.15rem;">How it works</h3>
+                    <ol class="tv-muted" style="line-height:1.85;">
+                        <li>Send a message with the placement you want and the dates.</li>
+                        <li>I reply with availability and a written price. Nothing is booked until you agree.</li>
+                        <li>Pay the agreed amount by UPI once the details are confirmed.</li>
+                        <li>The placement goes live with a visible &ldquo;Sponsored&rdquo; label.</li>
+                    </ol>
+
+                    <div class="tv-live-note mt-3">
+                        <i class="bi bi-shield-check"></i>
+                        <span>
+                            Sponsorship never changes which topics are shown or how they are ranked.
+                            Every paid placement is labelled.
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-4">
+                <div class="tv-glass p-4 tv-reveal mb-4">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">Get in touch</h2>
+                    <p class="tv-muted" style="font-size:.92rem;">
+                        Tell me the placement, the dates and your brand name. I usually reply within a day.
+                    </p>
+                    <div class="d-flex flex-column gap-2">
+                        @if (!string.IsNullOrWhiteSpace(emailHref))
+                        {
+                            <a class="tv-btn tv-btn--primary w-100 justify-content-center" href="@emailHref">
+                                <i class="bi bi-envelope"></i> E-mail about sponsorship
+                            </a>
+                        }
+                        @if (!string.IsNullOrEmpty(whatsappUrl))
+                        {
+                            <a class="tv-btn w-100 justify-content-center" href="@whatsappUrl" target="_blank" rel="noopener noreferrer">
+                                <i class="bi bi-whatsapp"></i> WhatsApp
+                            </a>
+                        }
+                        <a class="tv-btn w-100 justify-content-center" href="/contact">
+                            <i class="bi bi-chat-dots"></i> Contact page
+                        </a>
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrEmpty(upiId))
+                {
+                    <div class="tv-glass p-4 tv-reveal mb-4">
+                        <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">Pay by UPI</h2>
+                        <div class="tv-upi">
+                            <span class="tv-upi__label">UPI ID</span>
+                            <div class="tv-upi__row">
+                                <span class="tv-upi__id">@upiId</span>
+                                <button class="tv-btn" type="button" data-copy-value="@upiId"
+                                        aria-label="Copy the UPI ID @upiId">
+                                    <i class="bi bi-clipboard"></i> <span data-copy-label>Copy</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+                            <a class="tv-btn tv-btn--primary" href="@upiLink">
+                                <i class="bi bi-phone"></i> Open UPI app
+                            </a>
+                        </div>
+                        <div class="row g-3 mt-3 align-items-center">
+                            <div class="col-12 col-sm-auto">
+                                <img class="tv-upi__qr" src="~/img/upi-qr.png"
+                                     alt="QR code that opens a UPI payment to @upiId"
+                                     width="120" height="120" loading="lazy" />
+                            </div>
+                            <div class="col-12 col-sm">
+                                <p class="tv-faint mb-0" style="font-size:.82rem;">
+                                    Confirm your booking first. The payee name should show as
+                                    <strong class="tv-muted">@payee</strong> — check it before you confirm.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                <div class="tv-glass p-4 tv-reveal">
+                    <h2 class="tv-section-title mb-3" style="font-size:1.2rem;">Good to know</h2>
+                    <ul class="tv-muted mb-0" style="line-height:1.85;font-size:.88rem;">
+                        <li>There is no fixed price list. Each placement is agreed in writing.</li>
+                        <li>I do not quote traffic figures I cannot verify. Ask and I will share what I can measure.</li>
+                        <li>Sponsors do not choose, hide or move topics. The editor's ranking stays independent.</li>
+                        <li>I can decline sponsors that do not fit the site.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
