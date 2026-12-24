@@ -237,7 +237,7 @@ public static class StructuredDataBuilder
 
     /// <summary>Person markup for the site owner, used on the Contact Us page.</summary>
     public static string Person(string siteUrl, string name, string? jobTitle = null, string? email = null,
-        string? telephone = null, string? sameAs = null)
+        string? telephone = null, IEnumerable<string>? sameAs = null)
     {
         var payload = new Dictionary<string, object?>
         {
@@ -256,8 +256,13 @@ public static class StructuredDataBuilder
         if (!string.IsNullOrWhiteSpace(telephone))
             payload["telephone"] = telephone;
 
-        if (!string.IsNullOrWhiteSpace(sameAs))
-            payload["sameAs"] = new[] { sameAs };
+        var profiles = sameAs?
+            .Where(url => !string.IsNullOrWhiteSpace(url))
+            .Select(url => url.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (profiles is { Length: > 0 })
+            payload["sameAs"] = profiles;
 
         return Serialize(payload);
     }

@@ -4,6 +4,7 @@
 @inject Trendverse.Web.Services.Seo.ISeoService SeoService
 @inject Microsoft.Extensions.Options.IOptions<Trendverse.Web.Services.Core.AdOptions> AdSettings
 @inject Microsoft.Extensions.Options.IOptions<Trendverse.Web.Services.Core.AnalyticsOptions> AnalyticsSettings
+@inject Microsoft.Extensions.Options.IOptions<Trendverse.Web.Services.Core.ContactOptions> ContactSettings
 @{
     var title = ViewData["Title"] as string ?? "TRENDVERSE";
     var description = Trendverse.Web.Services.Seo.SeoMetadata.BuildDescription(
@@ -20,6 +21,7 @@
     var ogImage = ViewData["OgImage"] as string ?? SeoService.AbsoluteUrl("/img/og-cover.png");
     var ogImageAlt = ViewData["OgImageAlt"] as string ?? "TRENDVERSE - 3D trending topics discovery";
     var ads = AdSettings.Value;
+    var contact = ContactSettings.Value;
     var analytics = AnalyticsSettings.Value;
     var extraJsonLd = ViewData["JsonLd"] as IEnumerable<string> ?? Array.Empty<string>();
     var visitorStats = VisitorCounter.GetStats();
@@ -327,6 +329,12 @@
                     <a href="https://github.com/ThePrabhanshu-dev/TRENDVERSE" target="_blank" rel="noopener">
                         <i class="bi bi-github"></i> GitHub
                     </a><br />
+                    @if (!string.IsNullOrWhiteSpace(contact.LinkedInUrl))
+                    {
+                        <a href="@contact.LinkedInUrl" target="_blank" rel="noopener noreferrer">
+                            <i class="bi bi-linkedin"></i> LinkedIn
+                        </a><br />
+                    }
                     <a href="mailto:prabhanshukla333@gmail.com">
                         <i class="bi bi-envelope"></i> Email
                     </a>

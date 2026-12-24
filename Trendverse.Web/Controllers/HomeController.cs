@@ -83,10 +83,9 @@ public sealed class HomeController : Controller
         ViewData["MetaDescription"] =
             "TRENDVERSE is a 3D trending topics discovery experience built on ASP.NET Core MVC and Web API on .NET 10, aggregating free public live sources.";
 
-        // E-E-A-T: name the person behind the site, not just the project.
-        var sameAs = !string.IsNullOrWhiteSpace(_contact.GitHubProfileUrl)
-            ? _contact.GitHubProfileUrl
-            : _contact.LinkedInUrl;
+        // E-E-A-T: name the person behind the site, not just the project, and link the
+        // public profiles (GitHub and LinkedIn) so search engines can confirm the same person.
+        var sameAs = new[] { _contact.GitHubProfileUrl, _contact.LinkedInUrl };
 
         ViewData["JsonLd"] = new[]
         {

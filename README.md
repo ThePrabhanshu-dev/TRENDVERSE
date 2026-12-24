@@ -11,6 +11,7 @@
 [![Bootstrap 5](https://img.shields.io/badge/Bootstrap-5-7952B3?logo=bootstrap&logoColor=white)](https://getbootstrap.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-00C853.svg)](LICENSE)
 [![Live demo](https://img.shields.io/badge/Live%20demo-online-00C853)](https://areas-eos-locking-controversy.z1.trycloudflare.com)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Prabhanshu%20Shukla-0A66C2?logo=linkedin&logoColor=white)](https://www.linkedin.com/in/prabhanshu-shukla/)
 
 A premium, futuristic **3D trending-topics discovery** web application built with ASP.NET Core MVC + Web API on **.NET 10**, Bootstrap 5 and dependency-free JavaScript. TRENDVERSE aggregates **real, live trending topics** from free public sources (Google Trends RSS and 29+ publisher RSS/Atom feeds), classifies them into 18 curated categories, and presents them through a glossy glassmorphism / 3D-transform interface with a full REST API.
 
@@ -219,15 +220,17 @@ The `/contact` page is fully configuration driven — edit the `Contact` section
   "Availability": "Open to freelance projects, collaborations and full-time roles.",
   "GitHubProfileUrl": "https://github.com/ThePrabhanshu-dev",
   "GitHubRepoUrl": "https://github.com/ThePrabhanshu-dev/TRENDVERSE",
-  "LinkedInUrl": "",
+  "LinkedInUrl": "https://www.linkedin.com/in/prabhanshu-shukla/",
   "UpiId": "prabhanshu1432@naviaxis",
   "UpiPayeeName": "Prabhanshu Shukla"
 }
 ```
 
-Empty values are simply hidden from the page (for example `LinkedInUrl` is currently blank, so no
-LinkedIn card is rendered). The same applies to `UpiId`: the `/support` page, the home page support
-section and the Contact sidebar card only render when a UPI address is configured.
+The configured `LinkedInUrl` is shown as a card on `/contact`, a profile link on `/about` and
+`/hire`, a link in the footer, and in the owner's `Person` structured data (next to GitHub).
+Empty values are simply hidden from the page (for example, clear `LinkedInUrl` to hide the LinkedIn
+links). The same applies to `UpiId`: the `/support` page, the home page support section and the
+Contact sidebar card only render when a UPI address is configured.
 
 ### AI chat model (optional)
 
@@ -735,6 +738,7 @@ Questions, ideas, bug reports or collaboration requests are all welcome.
 | **WhatsApp** | [+91 6394831599](https://wa.me/916394831599) |
 | **Location** | India (IST, UTC+5:30) |
 | **GitHub** | [@ThePrabhanshu-dev](https://github.com/ThePrabhanshu-dev) |
+| **LinkedIn** | [Prabhanshu Shukla](https://www.linkedin.com/in/prabhanshu-shukla/) |
 | **Repository** | [ThePrabhanshu-dev/TRENDVERSE](https://github.com/ThePrabhanshu-dev/TRENDVERSE) |
 
 The same details are published on the site at [`/contact`](https://areas-eos-locking-controversy.z1.trycloudflare.com/contact).

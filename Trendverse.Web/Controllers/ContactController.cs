@@ -26,7 +26,7 @@ public sealed class ContactController : Controller
     {
         ViewData["Title"] = "Contact";
         ViewData["MetaDescription"] =
-            "Get in touch with the creator of TRENDVERSE - phone, e-mail and GitHub details, plus the full source code of the project.";
+            "Get in touch with the creator of TRENDVERSE - phone, e-mail, GitHub and LinkedIn details, plus the full source code of the project.";
 
         ViewData["JsonLd"] = new[]
         {
@@ -36,7 +36,7 @@ public sealed class ContactController : Controller
                 _contact.Role,
                 _contact.Email,
                 _contact.Phone,
-                _contact.GitHubProfileUrl)
+                new[] { _contact.GitHubProfileUrl, _contact.LinkedInUrl })
         };
 
         return View(_contact);

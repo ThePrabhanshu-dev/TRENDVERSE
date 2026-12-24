@@ -28,9 +28,7 @@ public sealed class HireController : Controller
         ViewData["MetaDescription"] =
             "Available for freelance full-stack and DevOps work: web apps, APIs, cloud setup, CI/CD and dashboards.";
 
-        var sameAs = !string.IsNullOrWhiteSpace(_contact.GitHubProfileUrl)
-            ? _contact.GitHubProfileUrl
-            : _contact.LinkedInUrl;
+        var sameAs = new[] { _contact.GitHubProfileUrl, _contact.LinkedInUrl };
 
         ViewData["JsonLd"] = new[]
         {

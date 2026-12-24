@@ -129,6 +129,13 @@
                             <strong><a href="@contact.GitHubProfileUrl" target="_blank" rel="noopener noreferrer">Profile</a></strong>
                         </p>
                     }
+                    @if (!string.IsNullOrWhiteSpace(contact.LinkedInUrl))
+                    {
+                        <p class="tv-statline">
+                            <span>LinkedIn</span>
+                            <strong><a href="@contact.LinkedInUrl" target="_blank" rel="noopener noreferrer">Profile</a></strong>
+                        </p>
+                    }
                     <p class="tv-faint mb-0 mt-3" style="font-size:.8rem;line-height:1.65;">
                         TRENDVERSE is written, deployed and maintained by one person. There is no
                         editorial team, no content farm and no anonymous account - which is exactly
