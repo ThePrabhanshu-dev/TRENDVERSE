@@ -27,6 +27,12 @@ public sealed class ChatOptions
     /// <summary>How long to wait for the model before using the local answer.</summary>
     public int TimeoutSeconds { get; set; } = 20;
 
+    /// <summary>
+    /// How many <c>POST /api/chat</c> requests one visitor IP address may send per minute.
+    /// Keeps a single visitor from burning the owner's AI credits. Clamped to 1-240.
+    /// </summary>
+    public int RateLimitPerMinute { get; set; } = 10;
+
     /// <summary>True when a key is configured.</summary>
     public bool IsEnabled => !string.IsNullOrWhiteSpace(ApiKey);
 }

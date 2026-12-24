@@ -12,7 +12,7 @@ The site is an ASP.NET Core MVC + Web API app (`.NET 10`), deployed as a single 
 
 | # | Step | Where | Done |
 |---|------|-------|------|
-| 1.1 | Deploy the repo to Render (blueprint auto-detects [`render.yaml`](../render.yaml)) | render.com → New → Blueprint | ☐ |
+| 1.1 | Deploy the repo to Render (blueprint builds the [`Dockerfile`](../Dockerfile) on the free plan; set `Chat__ApiKey` only if you want the AI model) | render.com → New → Blueprint | ☐ |
 | 1.2 | Confirm the service is healthy: `https://<name>.onrender.com/api/health` returns `200` | browser / curl | ☐ |
 | 1.3 | Buy a domain (₹300–₹900/yr for `.in` / `.xyz` / `.com`) | Cloudflare Registrar / Namecheap | ☐ |
 | 1.4 | Add the domain to Cloudflare (free plan: CDN, HTTPS, DNS) | dash.cloudflare.com | ☐ |

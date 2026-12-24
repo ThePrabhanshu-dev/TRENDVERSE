@@ -1,5 +1,7 @@
 using System.Net.Http.Headers;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.ResponseCompression;
 using Trendverse.Web.Filters;
 using Trendverse.Web.Models;
@@ -89,6 +91,40 @@ builder.Services.Configure<ContactOptions>(builder.Configuration.GetSection("Con
 // Optional real AI model for the chat assistant. Off by default: the local assistant answers
 // everything unless Chat:ApiKey is set (environment variable Chat__ApiKey).
 builder.Services.Configure<ChatOptions>(builder.Configuration.GetSection("Chat"));
+
+// Per-IP rate limit for POST /api/chat. One visitor cannot send more than
+// Chat:RateLimitPerMinute requests per minute (environment variable Chat__RateLimitPerMinute).
+// This protects the owner's AI credits when Chat:ApiKey is set and also stops scripted abuse
+// when the local bot answers. The limiter is in memory, like the rest of the site's state.
+var chatRateLimit = Math.Clamp(
+    builder.Configuration.GetValue("Chat:RateLimitPerMinute", 10),
+    1,
+    240);
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("chat", context =>
+    {
+        // UseForwardedHeaders runs before the limiter, so RemoteIpAddress is the visitor address
+        // behind the Render / Cloudflare proxy rather than the proxy's own address.
+        var key = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = chatRateLimit,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        });
+    });
+    options.OnRejected = async (context, ct) =>
+    {
+        context.HttpContext.Response.Headers.RetryAfter = "60";
+        await context.HttpContext.Response.WriteAsJsonAsync(new
+        {
+            message = "Too many chat requests from this address. Please wait a minute and try again."
+        }, ct);
+    };
+});
 
 // Affiliate placements. Off by default: a slot is only ever rendered when the owner has
 // explicitly listed it, and every rendered slot carries a visible disclosure.
@@ -477,6 +513,7 @@ app.Use(async (context, next) =>
 });
 
 app.UseRouting();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllerRoute(
@@ -556,6 +593,8 @@ app.MapGet("/api/news/latest", async (INewsService news, int? count, Cancellatio
 // AI chat assistant. Accepts { "message": "..." } and returns { reply, topics, suggestions,
 // isLive, generatedAt }. Site answers come from the live snapshot; general questions use the
 // optional AI model only when Chat:ApiKey is configured, and the local bot otherwise.
+// Limited per IP address (Chat:RateLimitPerMinute, default 10 per minute). Over the limit the
+// endpoint returns 429 with a JSON message and a Retry-After: 60 header.
 app.MapPost("/api/chat", async (ChatRequest? request, IChatBotService chat, CancellationToken ct) =>
 {
     if (request is null)
@@ -566,6 +605,7 @@ app.MapPost("/api/chat", async (ChatRequest? request, IChatBotService chat, Canc
     var reply = await chat.AnswerAsync(request.Message, ct);
     return Results.Ok(reply);
 })
+.RequireRateLimiting("chat")
 .AllowAnonymous()
 .WithName("Chat");
 

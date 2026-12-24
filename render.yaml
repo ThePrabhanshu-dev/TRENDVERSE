@@ -1,21 +1,30 @@
 # TRENDVERSE - one-click free deployment blueprint for Render.
+# Render does not have a native .NET runtime, so the service builds the repo's Dockerfile.
 # 1. Push this repo to GitHub (done).
 # 2. Go to https://render.com -> New -> Blueprint -> select this repository.
-# 3. Render detects render.yaml and deploys the free web service automatically.
+# 3. Render detects render.yaml, builds the container and deploys the free web service.
 #
 # The public URL will look like: https://trendverse.onrender.com
+# It is a permanent HTTPS address, so browsers do not show the "Dangerous site" warning that
+# the shared trycloudflare.com quick-tunnel domain gets.
 services:
   - type: web
     name: trendverse
-    runtime: dotnet
+    runtime: docker
     plan: free
-    rootDir: Trendverse.Web
-    buildCommand: dotnet publish -c Release -o out
-    startCommand: ./out/Trendverse.Web
+    dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
     autoDeploy: true
     envVars:
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
-      - key: PORT
-        value: 8080
+      # Optional AI chat model. Set the key in the Render dashboard (Environment tab).
+      # Leave it empty to keep the local, key-free chat assistant.
+      - key: Chat__ApiKey
+        sync: false
+      - key: Chat__BaseUrl
+        value: https://api.openai.com/v1
+      - key: Chat__Model
+        value: gpt-4o-mini
+      - key: Chat__RateLimitPerMinute
+        value: 10

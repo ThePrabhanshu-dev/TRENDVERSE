@@ -239,7 +239,8 @@ at any OpenAI-compatible chat-completions API through the `Chat` section:
   "ApiKey": "",
   "BaseUrl": "https://api.openai.com/v1",
   "Model": "gpt-4o-mini",
-  "TimeoutSeconds": 20
+  "TimeoutSeconds": 20,
+  "RateLimitPerMinute": 10
 }
 ```
 
@@ -273,6 +274,11 @@ How it behaves:
   browser.
 - If the provider fails, times out or returns an empty reply, the visitor gets the normal local
   fallback text.
+- **Per-IP rate limit:** one IP address can send at most `RateLimitPerMinute` (default `10`, clamped
+  to 1-240) requests to `POST /api/chat` per minute. Extra requests get `429 Too Many Requests` with
+  a JSON message and `Retry-After: 60`, and never reach the AI model. Set it with
+  `Chat__RateLimitPerMinute` (for example `20`) or `Chat:RateLimitPerMinute` in `appsettings.json`.
+  The limit is kept in memory per running instance and applies with or without a key.
 - With no `Chat__ApiKey`, no AI request is made. The default stays free and key-free.
 
 ### Support payments (UPI)
@@ -421,7 +427,7 @@ the same behaviour — pick whichever fits your client.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `POST` | `/api/chat` | Built-in AI chat assistant. Body: `{ "message": "What's trending now?" }`. Returns `{ reply, topics[], suggestions[], isLive, generatedAt }`. Answers come from the live snapshot only. |
+| `POST` | `/api/chat` | Built-in AI chat assistant. Body: `{ "message": "What's trending now?" }`. Returns `{ reply, topics[], suggestions[], isLive, generatedAt }`. Site answers come from the live snapshot; general questions use the optional AI model when `Chat:ApiKey` is set. Limited to `Chat:RateLimitPerMinute` requests per minute per IP address (default 10); over the limit it returns `429` with `Retry-After: 60`. |
 | `GET` | `/api/health` | Liveness probe. |
 | `GET` | `/api/trending` | Full snapshot envelope: `{ generatedAt, isLive, count, liveSources[], failedSources[], topics[] }`. |
 | `GET` | `/api/trending/top?count=10` | Top trending topics, ordered by the real source rank when available. |
@@ -591,11 +597,27 @@ Render, Railway, Fly.io, Azure App Service and Heroku.
 
 ### One-click free deploy (Render Blueprint)
 
-1. Sign in at [render.com](https://render.com) with GitHub.
-2. **New → Blueprint** → select `ThePrabhanshu-dev/TRENDVERSE`.
-3. Render reads [`render.yaml`](render.yaml) and deploys automatically.
+Render has no native .NET runtime, so [`render.yaml`](render.yaml) deploys the repo's
+[`Dockerfile`](Dockerfile) on the free plan. The app reads Render's `PORT` environment variable and
+serves on `0.0.0.0`.
 
-You get a public URL like `https://trendverse.onrender.com`.
+1. Sign in at [render.com](https://render.com) with GitHub.
+2. **New → Blueprint** → select `ThePrabhanshu-dev/TRENDVERSE` → **Apply**.
+3. Render asks for the value of `Chat__ApiKey`. Paste your AI provider key, or leave it empty to
+   keep the local, key-free chat bot. You can change it later under **Environment**.
+4. Wait for the build to finish, then open the service URL.
+
+You get a permanent HTTPS URL like `https://trendverse.onrender.com`. It is not on the shared
+tunnel domain, so Brave and Chrome open it without the red "Dangerous site" warning. Free instances
+sleep after ~15 minutes without traffic; the [uptime pinger](#uptime-pinger-keeps-free-instances-awake)
+keeps it awake.
+
+After the first deploy, point the README links at the new URL (the badge, the *Live demo* section
+and the `/contact` link at the bottom), commit and push. The live site link should not stay on a
+`trycloudflare.com` address once Render is running.
+
+To add the key later: Render → your service → **Environment** → add `Chat__ApiKey` (and optionally
+`Chat__BaseUrl`, `Chat__Model`, `Chat__RateLimitPerMinute`) → save. Render redeploys automatically.
 
 ### Docker
 
