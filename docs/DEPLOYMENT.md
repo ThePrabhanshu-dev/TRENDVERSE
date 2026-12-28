@@ -114,14 +114,14 @@ The form is at `/newsletter`.
 
 ### 5.2 Display ads (AdSense)
 
-The plumbing is already built and stays **off** until a publisher id is configured.
+The plumbing is already built and stays **off** until a publisher id is configured. There is no
+separate on/off switch: ads are on while `Ads:ClientId` is filled and off when it is empty.
 
 | Setting | Purpose |
 |---|---|
-| `Ads:ClientId` | AdSense publisher id (`ca-pub-…`). Enables ads **and** widens the CSP for the ad hosts. |
+| `Ads:ClientId` | AdSense publisher id (`ca-pub-…`). Turns ads on, serves `/ads.txt` **and** widens the CSP for the ad hosts. Clear it to switch ads off. |
 | `Ads:HomeSlot` | Slot id for the home page unit |
 | `Ads:TopicSlot` | Slot id for the topic/article unit |
-| `Ads:Enabled` | Master switch |
 
 - [ ] Apply to AdSense once the site has real traffic (AdSense wants a live site with genuine content).
 - [ ] After approval, set the three settings above and redeploy.
@@ -132,9 +132,20 @@ Keep at most 2–3 units, and never above the fold on mobile — it hurts Core W
 
 ### 5.3 Affiliate links
 
-- [ ] Apply to Amazon Associates India / Flipkart Affiliate.
-- [ ] Apply to a hosting affiliate (DigitalOcean / Hostinger) for the `/api` and `/about` pages.
-- [ ] Placement is contextual only (Autos, Technology, Gaming, Cricket) — never on every card.
+`appsettings.json` has three affiliate slots. All are off: `Affiliate:Enabled` is `false` and
+each slot has an empty `Url` until you add your own approved link. A card renders only when
+`Affiliate:Enabled` is `true` **and** that slot's `Url` is filled, so leave both alone until your
+account is approved. Never paste a plain homepage link or a link you are not approved for.
+
+| Slot | Where it shows | What to do |
+|---|---|---|
+| Amazon | Artificial Intelligence, Technology and Gaming category pages | Join Amazon Associates India, then paste your approved tracking link into the `Url` of the Amazon slot in `Affiliate:Slots` |
+| Flipkart | Technology and Gaming category pages | Join Flipkart Affiliate, then paste your approved tracking link into the `Url` of the Flipkart slot in `Affiliate:Slots` |
+| Hostinger | `/api` and `/about` pages | Join the Hostinger affiliate programme, then paste your approved tracking link into the `Url` of the Hostinger slot in `Affiliate:Slots` |
+
+- [ ] Apply to Amazon Associates India, Flipkart Affiliate and the Hostinger affiliate programme.
+- [ ] Paste each approved link into its slot `Url`, set `Affiliate:Enabled` to `true`, and redeploy.
+- [ ] Placement is contextual only (the categories and pages in the table) — never on every card.
 - [ ] The disclosure partial (`_AffiliateBlock.cshtml`) is already rendered next to every affiliate link.
 
 ### 5.4 Sponsorship & services

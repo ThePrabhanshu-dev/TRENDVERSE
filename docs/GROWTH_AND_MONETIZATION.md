@@ -162,8 +162,9 @@ traffic before approving it. You already satisfy the parts most people get wrong
 page, a Privacy Policy, a Contact page and a working site.
 
 **The ad plumbing is already built** — set `Ads:ClientId`, `Ads:HomeSlot` and `Ads:TopicSlot` in
-`appsettings.json` and the units appear, the CSP widens and `/ads.txt` starts serving. Until then
-nothing renders.
+`appsettings.json` and the units appear, the CSP widens and `/ads.txt` starts serving. There is no
+separate on/off switch: ads are on while `Ads:ClientId` is filled and off when it is empty. Until
+then nothing renders.
 
 When you apply:
 
@@ -187,12 +188,22 @@ effort; treat them as one leg.
 
 Trending topics are buying intent in disguise: cricket, smartphones, cars, AI tools.
 
-- Amazon Associates India / Flipkart Affiliate: product cards under Autos, Technology,
-  Gaming and Cricket ("what people are buying after this trend").
-- Hosting/Dev affiliates (DigitalOcean, Cloudways, Hostinger) on the `/api` and `/about`
-  pages — developers browse those.
-- Keep affiliate disclosure visible. Undisclosed affiliate links violate Indian consumer
-  protection rules and AdSense policy.
+`appsettings.json` ships three affiliate slots, all off (`Affiliate:Enabled` is `false`) and with
+an empty `Url` until you have your own approved links. A card shows only when
+`Affiliate:Enabled` is `true` **and** that slot's `Url` is filled:
+
+- **Amazon** on the Artificial Intelligence, Technology and Gaming category pages — join
+  Amazon Associates India and paste your approved tracking link into the `Url` of the Amazon
+  slot in `Affiliate:Slots`.
+- **Flipkart** on the Technology and Gaming category pages — join Flipkart Affiliate and paste
+  your approved tracking link into the `Url` of the Flipkart slot in `Affiliate:Slots`.
+- **Hostinger** on the `/api` and `/about` pages — join the Hostinger affiliate programme and
+  paste your approved tracking link into the `Url` of the Hostinger slot in `Affiliate:Slots`;
+  developers browse those pages.
+
+Never enable a slot with a plain homepage link or a link you are not approved for. Keep
+affiliate disclosure visible. Undisclosed affiliate links violate Indian consumer protection
+rules and AdSense policy.
 
 Affiliate conversion is far better than display ads per visitor, but only when the link is
 contextually right. Auto-generated links on every card will not convert.
